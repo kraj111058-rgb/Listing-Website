@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ListingPlanTier } from "@/enums";
 
 export const step1BasicInfoSchema = z.object({
   name: z
@@ -15,16 +16,16 @@ export const step1BasicInfoSchema = z.object({
       /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
       "Slug can only contain lowercase letters, numbers, and hyphens (e.g. my-business-name)"
     ),
-  category: z
+  category_id: z
     .string()
     .trim()
     .min(1, "Please select a category"),
-  shortDescription: z
+  short_description: z
     .string()
     .trim()
     .min(5, "Short description must be at least 5 characters")
     .max(160, "Short description cannot exceed 160 characters"),
-  fullDescription: z
+  full_description: z
     .string()
     .trim()
     .min(20, "Full description must be at least 20 characters")
@@ -55,11 +56,11 @@ export const step1BasicInfoSchema = z.object({
 });
 
 export const step2ContactLocationSchema = z.object({
-  state: z
+  state_id: z
     .string()
     .trim()
     .min(1, "Please select a state"),
-  city: z
+  city_id: z
     .string()
     .trim()
     .min(1, "Please select a city"),
@@ -76,7 +77,8 @@ export const step2ContactLocationSchema = z.object({
     .string()
     .trim()
     .min(1, "Latitude is required")
-    .refine((val) => {
+    .refine(
+      (val) => {
         const num = Number(val);
         return !isNaN(num) && num >= -90 && num <= 90 && /^-?\d+(\.\d+)?$/.test(val);
       },
@@ -102,7 +104,7 @@ export const step2ContactLocationSchema = z.object({
     .trim()
     .min(1, "Phone number is required")
     .regex(/^[0-9]{10}$/, "Please enter a valid phone number (at least 10 digits)"),
-  secondaryPhone: z
+  secondary_phone: z
     .string()
     .trim()
     .refine((val) => !val || /^[0-9]{10}$/.test(val), {
@@ -121,10 +123,10 @@ export const step2ContactLocationSchema = z.object({
       message: "Please enter a valid website URL (starting with http:// or https://)",
     })
     .optional(),
-  is24x7: z.boolean().optional(),
-  openTime: z.string().optional(),
-  closeTime: z.string().optional(),
-  closedDays: z.array(z.string()).optional(),
+  is_24x7: z.boolean().optional(),
+  open_time: z.string().optional(),
+  close_time: z.string().optional(),
+  closed_days: z.array(z.string()).optional(),
 });
 
 export const step3PhotosSocialSchema = z.object({
@@ -178,24 +180,29 @@ export const step3PhotosSocialSchema = z.object({
 });
 
 export const step4SeoDetailsSchema = z.object({
-  metaTitle: z
+  meta_title: z
     .string()
     .trim()
     .min(1, "Meta title is required")
     .max(100, "Meta title cannot exceed 100 characters"),
-  metaDescription: z
+  meta_description: z
     .string()
     .trim()
     .min(1, "Meta description is required")
     .max(200, "Meta description cannot exceed 200 characters"),
-  metaKeywords: z
+  meta_keywords: z
     .string()
     .trim()
     .min(1, "Meta keywords are required"),
 });
 
 export const step5ChoosePlanSchema = z.object({
-  selectedPlan: z.enum(["free", "featured", "featured-pro"]),
+  plan_tier: z.enum([
+    ListingPlanTier.FREE,
+    ListingPlanTier.FEATURED,
+    ListingPlanTier.FEATURED_PRO,
+  ]),
+  plan_id: z.string().trim().min(1, "Please select an available plan"),
 });
 
 export const listingWizardSchema = step1BasicInfoSchema
@@ -205,18 +212,18 @@ export const listingWizardSchema = step1BasicInfoSchema
   .merge(step5ChoosePlanSchema)
   .superRefine((data, ctx) => {
     // If not open 24x7, Daily Opening Time and Closing Time are required
-    if (!data.is24x7) {
-      if (!data.openTime || !data.openTime.trim()) {
+    if (!data.is_24x7) {
+      if (!data.open_time || !data.open_time.trim()) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ["openTime"],
+          path: ["open_time"],
           message: "Daily opening time is required",
         });
       }
-      if (!data.closeTime || !data.closeTime.trim()) {
+      if (!data.close_time || !data.close_time.trim()) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ["closeTime"],
+          path: ["close_time"],
           message: "Daily closing time is required",
         });
       }
@@ -226,9 +233,43 @@ export const listingWizardSchema = step1BasicInfoSchema
 export type ListingWizardFormValues = z.infer<typeof listingWizardSchema>;
 
 export const stepFieldsMap: Record<number, (keyof ListingWizardFormValues)[]> = {
-  1: ["name", "slug", "category", "shortDescription", "fullDescription", "established", "employees", "gstin", "tags"],
-  2: ["state", "city", "address", "pincode", "latitude", "longitude", "phone", "secondaryPhone", "email", "website", "is24x7", "openTime", "closeTime", "closedDays"],
-  3: ["logo", "gallery", "whatsapp", "facebook", "instagram", "twitter", "linkedin", "youtube"],
-  4: ["metaTitle", "metaDescription", "metaKeywords"],
-  5: ["selectedPlan"],
+  1: [
+    "name",
+    "slug",
+    "category_id",
+    "short_description",
+    "full_description",
+    "established",
+    "employees",
+    "gstin",
+    "tags",
+  ],
+  2: [
+    "state_id",
+    "city_id",
+    "address",
+    "pincode",
+    "latitude",
+    "longitude",
+    "phone",
+    "secondary_phone",
+    "email",
+    "website",
+    "is_24x7",
+    "open_time",
+    "close_time",
+    "closed_days",
+  ],
+  3: [
+    "logo",
+    "gallery",
+    "whatsapp",
+    "facebook",
+    "instagram",
+    "twitter",
+    "linkedin",
+    "youtube",
+  ],
+  4: ["meta_title", "meta_description", "meta_keywords"],
+  5: ["plan_tier", "plan_id"],
 };

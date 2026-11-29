@@ -36,8 +36,8 @@ export function Step2ContactLocation() {
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
 
-  const currentState = useWatch({ control, name: "state" }) || "";
-  const is24x7 = useWatch({ control, name: "is24x7" }) ?? false;
+  const currentState = useWatch({ control, name: "state_id" }) || "";
+  const is24x7 = useWatch({ control, name: "is_24x7" }) ?? false;
   const latitude = useWatch({ control, name: "latitude" }) || "";
   const longitude = useWatch({ control, name: "longitude" }) || "";
 
@@ -131,7 +131,7 @@ export function Step2ContactLocation() {
         {/* State & City (2 columns) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Controller
-            name="state"
+            name="state_id"
             control={control}
             render={({ field, fieldState: { error } }) => (
               <SelectWithLabel
@@ -150,11 +150,11 @@ export function Step2ContactLocation() {
                       )
                     : [];
                   if (citiesForState.length > 0) {
-                    setValue("city", citiesForState[0].id, {
+                    setValue("city_id", citiesForState[0].id, {
                       shouldValidate: true,
                     });
                   } else {
-                    setValue("city", "", { shouldValidate: true });
+                    setValue("city_id", "", { shouldValidate: true });
                   }
                 }}
                 options={states.map((st) => ({
@@ -167,7 +167,7 @@ export function Step2ContactLocation() {
           />
 
           <Controller
-            name="city"
+            name="city_id"
             control={control}
             render={({ field, fieldState: { error } }) => {
               const options = currentCities.map((c) => ({
@@ -380,7 +380,7 @@ export function Step2ContactLocation() {
           />
 
           <Controller
-            name="secondaryPhone"
+            name="secondary_phone"
             control={control}
             render={({ field, fieldState: { error } }) => (
               <InputWithLabel
@@ -439,7 +439,7 @@ export function Step2ContactLocation() {
 
           {/* 24x7 Toggle */}
           <Controller
-            name="is24x7"
+            name="is_24x7"
             control={control}
             render={({ field }) => (
               <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex items-center justify-between gap-4">
@@ -468,7 +468,7 @@ export function Step2ContactLocation() {
             <div className="space-y-4 pt-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Controller
-                  name="openTime"
+                  name="open_time"
                   control={control}
                   render={({ field, fieldState: { error } }) => (
                     <InputWithLabel
@@ -482,7 +482,7 @@ export function Step2ContactLocation() {
                 />
 
                 <Controller
-                  name="closeTime"
+                  name="close_time"
                   control={control}
                   render={({ field, fieldState: { error } }) => (
                     <InputWithLabel
@@ -498,7 +498,7 @@ export function Step2ContactLocation() {
 
               {/* Weekly Off Days with Controller and FieldLabel */}
               <Controller
-                name="closedDays"
+                name="closed_days"
                 control={control}
                 render={({ field, fieldState: { error } }) => {
                   const selectedDays: string[] = field.value || [];

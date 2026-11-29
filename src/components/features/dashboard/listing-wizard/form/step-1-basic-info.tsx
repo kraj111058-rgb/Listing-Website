@@ -68,7 +68,7 @@ export function Step1BasicInfo() {
 
         {/* Single Category */}
         <Controller
-          name="category"
+          name="category_id"
           control={control}
           render={({ field, fieldState: { error } }) => (
             <SelectWithLabel
@@ -85,7 +85,7 @@ export function Step1BasicInfo() {
 
         {/* Short Description */}
         <Controller
-          name="shortDescription"
+          name="short_description"
           control={control}
           render={({ field, fieldState: { error } }) => {
             const val = field.value || "";
@@ -109,7 +109,7 @@ export function Step1BasicInfo() {
 
         {/* Full Description */}
         <Controller
-          name="fullDescription"
+          name="full_description"
           control={control}
           render={({ field, fieldState: { error } }) => {
             const val = field.value || "";

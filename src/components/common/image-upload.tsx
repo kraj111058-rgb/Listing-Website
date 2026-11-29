@@ -18,6 +18,7 @@ export interface ImageUploadProps {
   description?: string;
   className?: string;
   maxSizeMB?: number;
+  onFileSelect?: (file: File | null) => void;
 }
 
 export function ImageUpload({
@@ -32,6 +33,7 @@ export function ImageUpload({
   description = "SVG, PNG, JPG or WEBP (max. 5MB)",
   className,
   maxSizeMB = 5,
+  onFileSelect,
 }: ImageUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -53,18 +55,13 @@ export function ImageUpload({
       return;
     }
 
-    // 3. Read file as Base64 Data URL
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
-      if (result) {
-        onChange(result);
-      }
-    };
-    reader.onerror = () => {
-      setUploadError("Failed to read the selected file. Please try again.");
-    };
-    reader.readAsDataURL(file);
+    // 3. Create lightweight local blob preview URL
+    if (value?.startsWith("blob:")) {
+      URL.revokeObjectURL(value);
+    }
+    const previewUrl = URL.createObjectURL(file);
+    onChange(previewUrl);
+    onFileSelect?.(file);
   };
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -109,7 +106,11 @@ export function ImageUpload({
 
   const handleRemove = () => {
     setUploadError(null);
+    if (value?.startsWith("blob:")) {
+      URL.revokeObjectURL(value);
+    }
     onChange("");
+    onFileSelect?.(null);
     if (onBlur) onBlur();
   };
 

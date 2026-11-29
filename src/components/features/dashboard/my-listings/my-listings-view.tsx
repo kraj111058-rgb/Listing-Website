@@ -1,65 +1,100 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { PlusCircle } from "lucide-react";
 import { AlertModal } from "@/components/common";
 import { Button } from "@/components/ui/button";
-import { initialUserListings, type UserListingItem } from "@/data";
+import { ListingApprovalStatus, ListingStatus } from "@/enums";
+import { useDebounce } from "@/hooks";
+import {
+  useDeleteListing,
+  useMyListings,
+  useRemoveFiles,
+  useToggleListingStatus,
+  type ListingWithRelations,
+} from "@/services";
+import { PlusCircle } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useState } from "react";
+import { MyListingsEmpty } from "./my-listings-empty";
 import { MyListingsFilters, type StatusTabItem } from "./my-listings-filters";
 import { MyListingsTable } from "./my-listings-table";
-import { MyListingsEmpty } from "./my-listings-empty";
+
+const STATUS_TABS: StatusTabItem[] = [
+  { id: "All", label: "All" },
+  { id: ListingApprovalStatus.APPROVED, label: "Approved" },
+  { id: ListingApprovalStatus.PENDING, label: "Pending" },
+  { id: ListingApprovalStatus.REJECTED, label: "Rejected" },
+];
 
 export function MyListingsView() {
-  const [listings, setListings] = useState<UserListingItem[]>(initialUserListings);
+  const [page, setPage] = useState(1);
+  const pageLimit = 10;
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebounce(searchQuery.trim(), 400);
   const [statusFilter, setStatusFilter] = useState<string>("All");
-  const [deleteListingId, setDeleteListingId] = useState<string | null>(null);
+  const [listingToDelete, setListingToDelete] = useState<ListingWithRelations | null>(null);
 
-  const toggleActive = (id: string) => {
-    setListings((prev) =>
-      prev.map((item) => {
-        if (item.id === id && item.status === "Approved") {
-          const currentActive = item.isActive !== false;
-          return { ...item, isActive: !currentActive };
-        }
-        return item;
-      })
-    );
-  };
-
-  const confirmDeleteListing = () => {
-    if (deleteListingId) {
-      setListings((prev) => prev.filter((item) => item.id !== deleteListingId));
-      setDeleteListingId(null);
-    }
-  };
-
-  const listingToDelete = listings.find((item) => item.id === deleteListingId);
-
-  const filteredListings = listings.filter((item) => {
-    const matchesSearch =
-      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.city.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.category.toLowerCase().includes(searchQuery.toLowerCase());
-
-    const matchesStatus =
-      statusFilter === "All" || item.status === statusFilter;
-
-    return matchesSearch && matchesStatus;
+  const { data: listingsResponse, isLoading } = useMyListings({
+    page,
+    pageLimit,
+    search: debouncedSearch,
+    approvalStatus: statusFilter as ListingApprovalStatus | "All",
   });
 
-  const allCount = listings.length;
-  const approvedCount = listings.filter((l) => l.status === "Approved").length;
-  const pendingCount = listings.filter((l) => l.status === "Pending").length;
-  const rejectedCount = listings.filter((l) => l.status === "Rejected").length;
+  const listings = listingsResponse?.data ?? [];
+  const total = listingsResponse?.total ?? 0;
+  const hasActiveFilter = Boolean(debouncedSearch) || statusFilter !== "All";
 
-  const tabs: StatusTabItem[] = [
-    { id: "All", label: "All", count: allCount },
-    { id: "Approved", label: "Approved", count: approvedCount },
-    { id: "Pending", label: "Pending", count: pendingCount },
-    { id: "Rejected", label: "Rejected", count: rejectedCount },
-  ];
+  const handleFilterChange = (nextStatus: string) => {
+    setStatusFilter(nextStatus);
+    setPage(1);
+  };
+
+  const handleSearchChange = (nextSearch: string) => {
+    setSearchQuery(nextSearch);
+    setPage(1);
+  };
+  const {
+    mutate: toggleListingStatus,
+    isPending: isToggling,
+    variables: togglingVariables,
+  } = useToggleListingStatus();
+  const { mutate: deleteListing, isPending: isDeleting } = useDeleteListing();
+  const { mutate: removeFiles } = useRemoveFiles();
+
+  const togglingId = isToggling ? togglingVariables?.id ?? null : null;
+
+  const handleToggleActive = useCallback(
+    (listing: ListingWithRelations) => {
+      if (listing.approval_status !== ListingApprovalStatus.APPROVED) return;
+
+      const nextStatus =
+        listing.status === ListingStatus.ACTIVE
+          ? ListingStatus.INACTIVE
+          : ListingStatus.ACTIVE;
+
+      toggleListingStatus({ id: listing.id, status: nextStatus });
+    },
+    [toggleListingStatus]
+  );
+
+  // Aligned with Admin BlogTable: delete record, then batch remove storage images
+  const confirmDeleteListing = () => {
+    if (!listingToDelete) return;
+
+    const filesToRemove = [
+      listingToDelete.logo,
+      ...(listingToDelete.gallery || []),
+    ].filter(Boolean) as string[];
+
+    deleteListing(listingToDelete.id, {
+      onSuccess: () => {
+        if (filesToRemove.length > 0) {
+          removeFiles({ fileUrls: filesToRemove });
+        }
+        setListingToDelete(null);
+      },
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -87,35 +122,50 @@ export function MyListingsView() {
 
       {/* Tabs Filter Bar with Base UI Tabs and Search */}
       <MyListingsFilters
-        tabs={tabs}
+        tabs={STATUS_TABS}
         activeFilter={statusFilter}
-        onFilterChange={setStatusFilter}
+        onFilterChange={handleFilterChange}
         searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        onSearchChange={handleSearchChange}
       />
 
-      {/* Listings Table or Empty State */}
-      {filteredListings.length === 0 ? (
+      {/* Listings Table / Initial Empty State */}
+      {!isLoading && listings.length === 0 && !hasActiveFilter ? (
         <MyListingsEmpty />
       ) : (
         <MyListingsTable
-          data={filteredListings}
-          onToggleActive={toggleActive}
-          onDelete={(id) => setDeleteListingId(id)}
+          data={listings}
+          isLoading={isLoading}
+          total={total}
+          currentPage={page}
+          pageLimit={pageLimit}
+          hasActiveFilter={hasActiveFilter}
+          onPageChange={(nextPage) => {
+            setPage(nextPage);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          togglingId={togglingId}
+          onToggleActive={handleToggleActive}
+          onDelete={setListingToDelete}
         />
       )}
 
       {/* Delete Confirmation Alert Modal */}
       <AlertModal
-        open={!!deleteListingId}
-        onOpenChange={(open) => !open && setDeleteListingId(null)}
+        open={Boolean(listingToDelete)}
+        onOpenChange={(open) => {
+          if (!isDeleting && !open) {
+            setListingToDelete(null);
+          }
+        }}
+        isLoading={isDeleting}
         title="Delete Business Listing"
         description={
           listingToDelete
             ? `Are you sure you want to delete "${listingToDelete.name}"? All associated inquiries, reviews, and catalog data will be permanently removed.`
             : "Are you sure you want to delete this listing? This action cannot be undone."
         }
-        confirmLabel="Delete Listing"
+        confirmLabel={isDeleting ? "Deleting..." : "Delete Listing"}
         cancelLabel="Cancel"
         confirmVariant="destructive"
         onConfirm={confirmDeleteListing}

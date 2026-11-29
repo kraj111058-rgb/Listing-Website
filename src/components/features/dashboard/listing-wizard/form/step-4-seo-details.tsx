@@ -7,41 +7,43 @@ import {
   TextareaWithLabel,
 } from "@/components/common";
 import type { ListingWizardFormValues } from "@/schemas";
+import { useActiveCities } from "@/services/location";
 
 export function Step4SeoDetails() {
   const { control, getValues, setValue } = useFormContext<ListingWizardFormValues>();
+  const { data: cities = [] } = useActiveCities();
 
   // Pure react-hook-form auto-fill: Defaults from Step 1 & 2 if fields are currently empty
   useEffect(() => {
-    const currentMetaTitle = getValues("metaTitle");
+    const currentMetaTitle = getValues("meta_title");
     const businessName = getValues("name");
-    const city = getValues("city");
+    const cityId = getValues("city_id");
+    const cityName =
+      cities.find((c) => c.id === cityId || c.name === cityId)?.name || "";
+
     if (!currentMetaTitle && businessName) {
-      const generatedTitle = city ? `${businessName} in ${city}` : businessName;
-      setValue("metaTitle", generatedTitle.slice(0, 100), {
-        shouldValidate: true,
+      const generatedTitle = cityName ? `${businessName} in ${cityName}` : businessName;
+      setValue("meta_title", generatedTitle.slice(0, 100), {
         shouldDirty: true,
       });
     }
 
-    const currentMetaDesc = getValues("metaDescription");
-    const shortDesc = getValues("shortDescription");
+    const currentMetaDesc = getValues("meta_description");
+    const shortDesc = getValues("short_description");
     if (!currentMetaDesc && shortDesc) {
-      setValue("metaDescription", shortDesc.slice(0, 200), {
-        shouldValidate: true,
+      setValue("meta_description", shortDesc.slice(0, 200), {
         shouldDirty: true,
       });
     }
 
-    const currentKeywords = getValues("metaKeywords");
+    const currentKeywords = getValues("meta_keywords");
     const tags = getValues("tags");
     if (!currentKeywords && tags && tags.length > 0) {
-      setValue("metaKeywords", tags.slice(0, 5).join(", "), {
-        shouldValidate: true,
+      setValue("meta_keywords", tags.slice(0, 5).join(", "), {
         shouldDirty: true,
       });
     }
-  }, [getValues, setValue]);
+  }, [cities, getValues, setValue]);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
@@ -62,7 +64,7 @@ export function Step4SeoDetails() {
       <div className="space-y-4">
         {/* Meta Title */}
         <Controller
-          name="metaTitle"
+          name="meta_title"
           control={control}
           render={({ field, fieldState: { error } }) => (
             <InputWithLabel
@@ -77,7 +79,7 @@ export function Step4SeoDetails() {
 
         {/* Meta Description */}
         <Controller
-          name="metaDescription"
+          name="meta_description"
           control={control}
           render={({ field, fieldState: { error } }) => (
             <TextareaWithLabel
@@ -93,7 +95,7 @@ export function Step4SeoDetails() {
 
         {/* Meta Keywords */}
         <Controller
-          name="metaKeywords"
+          name="meta_keywords"
           control={control}
           render={({ field, fieldState: { error } }) => (
             <InputWithLabel

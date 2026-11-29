@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 export interface StatusTabItem {
   id: string;
   label: string;
-  count: number;
 }
 
 interface MyListingsFiltersProps {
@@ -50,16 +49,6 @@ export function MyListingsFilters({
                   )}
                 >
                   <span>{tab.label}</span>
-                  <span
-                    className={cn(
-                      "px-1.5 py-0.2 rounded-full text-[10px] font-bold transition-colors",
-                      isActive
-                        ? "bg-indigo-50 text-indigo-600 border border-indigo-100"
-                        : "bg-slate-200/60 text-slate-500"
-                    )}
-                  >
-                    {tab.count}
-                  </span>
                 </TabsTrigger>
               );
             })}
@@ -73,7 +62,7 @@ export function MyListingsFilters({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search by name, city, category..."
+            placeholder="Search by name, slug or address..."
             className="w-full h-10 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus-visible:ring-indigo-500/20 focus-visible:border-indigo-500 transition-all"
           />
         </div>

@@ -1,5 +1,3 @@
-"use client";
-
 import { useQuery } from "@tanstack/react-query";
 import { AUTH_QUERY_KEYS } from "../auth-query-keys";
 import { authService } from "../auth.service";

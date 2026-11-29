@@ -1,12 +1,5 @@
 "use client";
 
-import * as React from "react";
-import {
-  ColumnDef,
-  flexRender,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
 import {
   Table,
   TableBody,
@@ -16,6 +9,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import {
+  ColumnDef,
+  flexRender,
+  getCoreRowModel,
+  useReactTable,
+} from "@tanstack/react-table";
+import { Loader } from "./app-loader";
+import { AppPagination } from "./app-pagination";
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -23,6 +24,12 @@ interface DataTableProps<TData, TValue> {
   emptyMessage?: string;
   className?: string;
   tableClassName?: string;
+  pageLimit?: number;
+  showPagination?: boolean;
+  total?: number;
+  currentPage?: number;
+  onPageChange?: (page: number) => void;
+  isLoading?: boolean;
 }
 
 export function DataTable<TData, TValue>({
@@ -31,7 +38,22 @@ export function DataTable<TData, TValue>({
   emptyMessage = "No results found.",
   className,
   tableClassName,
+  pageLimit = 10,
+  showPagination,
+  total,
+  currentPage,
+  onPageChange,
+  isLoading = false,
 }: DataTableProps<TData, TValue>) {
+  const isServer = total !== undefined;
+  const shouldShowPagination = showPagination ?? isServer;
+  const activePage = currentPage ?? 1;
+  const currentTotal = isServer ? (total ?? 0) : data.length;
+  const totalPages = Math.max(1, Math.ceil(currentTotal / pageLimit));
+  const startEntry =
+    currentTotal > 0 ? (activePage - 1) * pageLimit + (data.length > 0 ? 1 : 0) : 0;
+  const endEntry = Math.min(activePage * pageLimit, currentTotal);
+
   const table = useReactTable({
     data,
     columns,
@@ -69,7 +91,16 @@ export function DataTable<TData, TValue>({
           ))}
         </TableHeader>
         <TableBody className="divide-y divide-slate-100">
-          {table.getRowModel().rows?.length ? (
+          {isLoading ? (
+            <TableRow>
+              <TableCell
+                colSpan={columns.length}
+                className="h-48 text-center"
+              >
+                <Loader text="Loading data..." className="py-8" />
+              </TableCell>
+            </TableRow>
+          ) : table.getRowModel().rows?.length ? (
             table.getRowModel().rows.map((row) => (
               <TableRow
                 key={row.id}
@@ -87,7 +118,7 @@ export function DataTable<TData, TValue>({
             <TableRow>
               <TableCell
                 colSpan={columns.length}
-                className="h-32 text-center text-slate-500 text-sm font-medium"
+                className="h-48 text-center text-muted-foreground font-medium text-base"
               >
                 {emptyMessage}
               </TableCell>
@@ -95,6 +126,29 @@ export function DataTable<TData, TValue>({
           )}
         </TableBody>
       </Table>
+
+      {/* Pagination Footer (Server-side, aligned with Admin DataTable) */}
+      {shouldShowPagination && currentTotal > 0 && (
+        <div className="p-4 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white">
+          <div className="text-xs text-slate-500">
+            Showing{" "}
+            <span className="font-semibold text-slate-900">{startEntry}</span>{" "}
+            to <span className="font-semibold text-slate-900">{endEntry}</span>{" "}
+            of{" "}
+            <span className="font-semibold text-slate-900">{currentTotal}</span>{" "}
+            entries
+          </div>
+
+          {totalPages > 1 && (
+            <AppPagination
+              currentPage={activePage}
+              totalPages={totalPages}
+              onPageChange={onPageChange}
+              className="pt-0 w-auto mx-0"
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }

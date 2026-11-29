@@ -5,7 +5,15 @@ import { GalleryUpload, ImageUpload, InputWithLabel } from "@/components/common"
 import { FieldLabel } from "@/components/ui/field";
 import type { ListingWizardFormValues } from "@/schemas";
 
-export function Step3PhotosSocial() {
+interface Step3PhotosSocialProps {
+  onCoverFileSelect?: (file: File | null) => void;
+  onGalleryFilesAdd?: (items: Array<{ preview: string; file: File }>) => void;
+}
+
+export function Step3PhotosSocial({
+  onCoverFileSelect,
+  onGalleryFilesAdd,
+}: Step3PhotosSocialProps) {
   const { control } = useFormContext<ListingWizardFormValues>();
 
   return (
@@ -27,6 +35,7 @@ export function Step3PhotosSocial() {
               label="Cover Image"
               value={field.value}
               onChange={field.onChange}
+              onFileSelect={onCoverFileSelect}
               onBlur={field.onBlur}
               error={error?.message}
               maxSizeMB={5}
@@ -45,6 +54,7 @@ export function Step3PhotosSocial() {
               label="Photo Gallery (Max 5 Images)"
               value={field.value || []}
               onChange={field.onChange}
+              onFilesAdd={onGalleryFilesAdd}
               onBlur={field.onBlur}
               error={error?.message}
               maxImages={5}

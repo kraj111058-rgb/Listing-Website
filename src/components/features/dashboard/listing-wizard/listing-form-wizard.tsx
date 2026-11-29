@@ -1,25 +1,38 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowRight, ArrowLeft, Loader2, Check } from "lucide-react";
-import { useForm, FormProvider } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { AlertModal, Loader } from "@/components/common";
 import { Button } from "@/components/ui/button";
-import { AlertModal } from "@/components/common";
+import { ListingPlanTier } from "@/enums";
+import { SUPABASE_CONSTANTS } from "@/lib/supabase";
 import {
   listingWizardSchema,
   stepFieldsMap,
   type ListingWizardFormValues,
 } from "@/schemas";
 import {
-  StepperHeader,
+  useCreateListing,
+  useCurrentUser,
+  useMyListingById,
+  useRemoveFiles,
+  useUpdateListing,
+  useUploadFile,
+  type CreateListingPayload,
+  type UpdateListingPayload,
+} from "@/services";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { AlertCircle, ArrowLeft, ArrowRight, Check } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
+import {
+  FormSuccessCard,
   Step1BasicInfo,
   Step2ContactLocation,
   Step3PhotosSocial,
   Step4SeoDetails,
   Step5ChoosePlan,
-  FormSuccessCard,
+  StepperHeader,
 } from "./form";
 
 interface ListingFormWizardProps {
@@ -27,105 +40,173 @@ interface ListingFormWizardProps {
   listingId?: string;
 }
 
-function getDefaultListingValues(
-  mode: "create" | "edit"
-): ListingWizardFormValues {
-  return {
-    // Step 1: Basic Information
-    name: mode === "edit" ? "Royal Palace Heritage Hotel & Resort" : "",
-    slug: mode === "edit" ? "royal-palace-heritage-hotel-resort" : "",
-    category: mode === "edit" ? "Hotels & Travel" : "",
-    shortDescription:
-      mode === "edit"
-        ? "Experience 5-star royal heritage in the heart of Jaipur"
-        : "",
-    fullDescription:
-      mode === "edit"
-        ? "Centrally located heritage hotel offering opulent suites, royal dining, and world-class hospitality in the heart of Jaipur."
-        : "",
-    established: mode === "edit" ? "2015" : "",
-    employees: mode === "edit" ? "21-50" : "",
-    gstin: mode === "edit" ? "08AAACR1234F1Z5" : "",
-    tags: mode === "edit" ? ["hotel", "luxury", "jaipur"] : [],
+const DEFAULT_LISTING_VALUES: ListingWizardFormValues = {
+  // Step 1: Basic Information
+  name: "",
+  slug: "",
+  category_id: "",
+  short_description: "",
+  full_description: "",
+  established: "",
+  employees: "",
+  gstin: "",
+  tags: [],
 
-    // Step 2: Location & Contact + Business Hours
-    state: mode === "edit" ? "Rajasthan" : "",
-    city: mode === "edit" ? "Jaipur" : "",
-    address: mode === "edit" ? "Palace Road, Near City Palace" : "",
-    pincode: mode === "edit" ? "302002" : "",
-    latitude: mode === "edit" ? "28.7041" : "",
-    longitude: mode === "edit" ? "77.1025" : "",
-    phone: mode === "edit" ? "+91 92438 37806" : "",
-    secondaryPhone: mode === "edit" ? "" : "",
-    email: mode === "edit" ? "business@email.com" : "",
-    website: mode === "edit" ? "https://yourbusiness.com" : "",
-    is24x7: mode === "edit" ? true : false,
-    openTime: "",
-    closeTime: "",
-    closedDays: [""],
+  // Step 2: Location & Contact + Business Hours
+  state_id: "",
+  city_id: "",
+  address: "",
+  pincode: "",
+  latitude: "",
+  longitude: "",
+  phone: "",
+  secondary_phone: "",
+  email: "",
+  website: "",
+  is_24x7: false,
+  open_time: "",
+  close_time: "",
+  closed_days: [],
 
-    // Step 3: Photos & Social Links
-    logo:
-      mode === "edit"
-        ? "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=200"
-        : "",
-    gallery:
-      mode === "edit"
-        ? [
-            "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=500",
-            "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=500",
-          ]
-        : [],
-    whatsapp: mode === "edit" ? "+91 92438 37806" : "",
-    facebook: mode === "edit" ? "https://facebook.com/royalpalace" : "",
-    instagram: mode === "edit" ? "https://instagram.com/royalpalace" : "",
-    twitter: mode === "edit" ? "https://twitter.com/royalpalace" : "",
-    linkedin: mode === "edit" ? "https://linkedin.com/company/royalpalace" : "",
-    youtube: mode === "edit" ? "https://youtube.com/@royalpalace" : "",
+  // Step 3: Photos & Social Links
+  logo: "",
+  gallery: [],
+  whatsapp: "",
+  facebook: "",
+  instagram: "",
+  twitter: "",
+  linkedin: "",
+  youtube: "",
 
-    // Step 4: SEO Details
-    metaTitle:
-      mode === "edit" ? "Best Heritage Hotel in Jaipur | Royal Palace" : "",
-    metaDescription:
-      mode === "edit"
-        ? "Book luxury heritage suites at Royal Palace Hotel Jaipur. 5-star experience."
-        : "",
-    metaKeywords:
-      mode === "edit" ? "hotel jaipur, royal palace, heritage resort" : "",
+  // Step 4: SEO Details
+  meta_title: "",
+  meta_description: "",
+  meta_keywords: "",
 
-    // Step 5: Choose Plan
-    selectedPlan: "free",
-  };
-}
+  // Step 5: Choose Plan
+  plan_tier: ListingPlanTier.FREE,
+  plan_id: "",
+};
 
 export function ListingFormWizard({
   mode = "create",
   listingId,
 }: ListingFormWizardProps) {
   const router = useRouter();
+  const isEdit = mode === "edit";
+  const maxStep = isEdit ? 4 : 5;
+
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitted, setIsSubmitted] = useState(false);
+
+  // Local File state (uploaded to Supabase Storage ONLY on submit)
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [galleryFiles, setGalleryFiles] = useState<Record<string, File>>({});
 
   // Unsaved changes alert modal state
   const [showUnsavedModal, setShowUnsavedModal] = useState(false);
   const [pendingNavUrl, setPendingNavUrl] = useState<string | null>(null);
   const allowNavigationRef = useRef(false);
+  const hydratedListingIdRef = useRef<string | null>(null);
+
+  const { data: currentUser } = useCurrentUser();
+  const {
+    data: existingListing,
+    isLoading: isListingLoading,
+    error: listingError,
+  } = useMyListingById(isEdit ? listingId : undefined);
+
+  const { mutateAsync: uploadFile, isPending: isUploading } = useUploadFile();
+  const { mutate: removeFiles, isPending: isRemoving } = useRemoveFiles();
+  const { mutate: createListing, isPending: isCreating } = useCreateListing();
+  const { mutate: updateListing, isPending: isUpdating } = useUpdateListing();
+  const isMutating = isUploading || isRemoving || isCreating || isUpdating;
 
   const methods = useForm<ListingWizardFormValues>({
     resolver: zodResolver(listingWizardSchema),
     mode: "onChange",
-    defaultValues: getDefaultListingValues(mode),
+    defaultValues: DEFAULT_LISTING_VALUES,
   });
 
   const {
     handleSubmit,
     trigger,
-    formState: { isSubmitting, isDirty },
+    reset,
+    control,
+    formState: { isDirty },
   } = methods;
 
-  // Check if user has unsaved progress (dirty form or progressed past step 1)
-  const hasUnsavedChanges =
-    (isDirty || currentStep > 1) && !isSubmitted;
+  const selectedPlanId = useWatch({ control, name: "plan_id" });
+
+  // Hydrate Edit Mode form values once listing loads
+  useEffect(() => {
+    if (
+      isEdit &&
+      existingListing &&
+      hydratedListingIdRef.current !== existingListing.id
+    ) {
+      hydratedListingIdRef.current = existingListing.id;
+      reset({
+        name: existingListing.name || "",
+        slug: existingListing.slug || "",
+        category_id: existingListing.category_id || "",
+        short_description: existingListing.short_description || "",
+        full_description: existingListing.full_description || "",
+        established: existingListing.established || "",
+        employees: existingListing.employees || "",
+        gstin: existingListing.gstin || "",
+        tags: existingListing.tags || [],
+        state_id: existingListing.state_id || "",
+        city_id: existingListing.city_id || "",
+        address: existingListing.address || "",
+        pincode: existingListing.pincode || "",
+        latitude:
+          existingListing.latitude !== null && existingListing.latitude !== undefined
+            ? String(existingListing.latitude)
+            : "",
+        longitude:
+          existingListing.longitude !== null && existingListing.longitude !== undefined
+            ? String(existingListing.longitude)
+            : "",
+        phone: existingListing.phone || "",
+        secondary_phone: existingListing.secondary_phone || "",
+        email: existingListing.email || "",
+        website: existingListing.website || "",
+        is_24x7: Boolean(existingListing.is_24x7),
+        open_time: existingListing.open_time || "",
+        close_time: existingListing.close_time || "",
+        closed_days: (existingListing.closed_days || []).filter(Boolean),
+        logo: existingListing.logo || "",
+        gallery: (existingListing.gallery || []).filter(Boolean),
+        whatsapp: existingListing.whatsapp || "",
+        facebook: existingListing.facebook || "",
+        instagram: existingListing.instagram || "",
+        twitter: existingListing.twitter || "",
+        linkedin: existingListing.linkedin || "",
+        youtube: existingListing.youtube || "",
+        meta_title: existingListing.meta_title || "",
+        meta_description: existingListing.meta_description || "",
+        meta_keywords: existingListing.meta_keywords || "",
+        plan_tier: existingListing.plan_tier || ListingPlanTier.FREE,
+        plan_id: existingListing.plan_id || "",
+      });
+    }
+  }, [isEdit, existingListing, reset]);
+
+  const handleGalleryFilesAdd = (
+    items: Array<{ preview: string; file: File }>
+  ) => {
+    setGalleryFiles((prev) => {
+      const next = { ...prev };
+      for (const item of items) {
+        next[item.preview] = item.file;
+      }
+      return next;
+    });
+  };
+
+  // Check if user has unsaved progress
+  const hasUnsavedChanges = (isDirty || currentStep > 1) && !isSubmitted;
 
   // 1. Browser Tab Close / Refresh Protection
   useEffect(() => {
@@ -193,7 +274,6 @@ export function ListingFormWizard({
         return;
       }
 
-      // Stop navigation
       e.preventDefault();
       e.stopPropagation();
 
@@ -209,7 +289,6 @@ export function ListingFormWizard({
     };
   }, [hasUnsavedChanges, isSubmitted]);
 
-  // Cancel button click handler
   const handleCancelClick = (targetUrl: string = "/dashboard/my-listings") => {
     if (hasUnsavedChanges) {
       setPendingNavUrl(targetUrl);
@@ -219,7 +298,6 @@ export function ListingFormWizard({
     }
   };
 
-  // User confirmed "Discard & Leave"
   const handleConfirmDiscard = () => {
     allowNavigationRef.current = true;
     setShowUnsavedModal(false);
@@ -232,7 +310,6 @@ export function ListingFormWizard({
     }
   };
 
-  // User chose to "Keep Editing"
   const handleStay = () => {
     setShowUnsavedModal(false);
     setPendingNavUrl(null);
@@ -248,7 +325,7 @@ export function ListingFormWizard({
     if (!isStepValid) {
       return;
     }
-    if (currentStep < 5) {
+    if (currentStep < maxStep) {
       setCurrentStep((prev) => prev + 1);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -265,16 +342,172 @@ export function ListingFormWizard({
     }
   };
 
-  const onSubmit = async (_values: ListingWizardFormValues) => {
-    if (currentStep < 5) {
+  const handleSubmitSuccess = (oldFilesToRemove: string[] = []) => {
+    if (oldFilesToRemove.length > 0) {
+      removeFiles({ fileUrls: oldFilesToRemove });
+    }
+    setIsSubmitted(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // Aligned with BlogForm & ProfileInfoForm: upload pending images only on submit, then mutate
+  const onSubmit = async (data: ListingWizardFormValues) => {
+    if (currentStep < maxStep) {
       await handleNext();
       return;
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    setIsSubmitted(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!currentUser?.id) return;
+
+    let finalLogoUrl = data.logo;
+    const filesToRemove: string[] = [];
+    const newlyUploadedUrls: string[] = [];
+
+    // 1. Upload Cover Image ONLY on submit if a new file was selected
+    if (coverFile) {
+      const coverRes = await uploadFile({
+        file: coverFile,
+        folder: SUPABASE_CONSTANTS.STORAGE.FOLDERS.LISTING_COVERS,
+      });
+      finalLogoUrl = coverRes.publicUrl;
+      newlyUploadedUrls.push(coverRes.publicUrl);
+
+      if (isEdit && existingListing?.logo && existingListing.logo !== finalLogoUrl) {
+        filesToRemove.push(existingListing.logo);
+      }
+    } else if (isEdit && existingListing?.logo && !data.logo) {
+      finalLogoUrl = "";
+      filesToRemove.push(existingListing.logo);
+    }
+
+    // 2. Upload newly added Gallery Images ONLY on submit; preserve existing URLs
+    const finalGalleryUrls = await Promise.all(
+      (data.gallery || []).map(async (img) => {
+        const pendingFile = galleryFiles[img];
+        if (!pendingFile) return img;
+        const galleryRes = await uploadFile({
+          file: pendingFile,
+          folder: SUPABASE_CONSTANTS.STORAGE.FOLDERS.LISTING_GALLERY,
+        });
+        newlyUploadedUrls.push(galleryRes.publicUrl);
+        return galleryRes.publicUrl;
+      })
+    );
+
+    // Track old gallery images removed or replaced during edit
+    if (isEdit && Array.isArray(existingListing?.gallery)) {
+      for (const oldUrl of existingListing.gallery) {
+        if (oldUrl && !finalGalleryUrls.includes(oldUrl)) {
+          filesToRemove.push(oldUrl);
+        }
+      }
+    }
+
+    // 3. Construct clean payload spreading form data
+    const is24x7 = Boolean(data.is_24x7);
+    const latNum = data.latitude?.trim() ? Number(data.latitude) : null;
+    const lngNum = data.longitude?.trim() ? Number(data.longitude) : null;
+
+    const basePayload: UpdateListingPayload = {
+      name: data.name.trim(),
+      slug: data.slug.trim().toLowerCase(),
+      category_id: data.category_id,
+      short_description: data.short_description.trim(),
+      full_description: data.full_description.trim(),
+      established: data.established?.trim() || null,
+      employees: data.employees?.trim() || null,
+      gstin: data.gstin?.trim().toUpperCase() || null,
+      tags: (data.tags || []).map((t) => t.trim()).filter(Boolean),
+      state_id: data.state_id,
+      city_id: data.city_id,
+      address: data.address.trim(),
+      pincode: data.pincode.trim(),
+      latitude: latNum !== null && !Number.isNaN(latNum) ? latNum : null,
+      longitude: lngNum !== null && !Number.isNaN(lngNum) ? lngNum : null,
+      phone: data.phone.trim(),
+      secondary_phone: data.secondary_phone?.trim() || null,
+      email: data.email.trim().toLowerCase(),
+      website: data.website?.trim() || null,
+      is_24x7: is24x7,
+      open_time: is24x7 ? null : data.open_time?.trim() || null,
+      close_time: is24x7 ? null : data.close_time?.trim() || null,
+      closed_days: is24x7 ? [] : (data.closed_days || []).filter(Boolean),
+      logo: finalLogoUrl,
+      gallery: finalGalleryUrls,
+      whatsapp: data.whatsapp?.trim() || null,
+      facebook: data.facebook?.trim() || null,
+      instagram: data.instagram?.trim() || null,
+      twitter: data.twitter?.trim() || null,
+      linkedin: data.linkedin?.trim() || null,
+      youtube: data.youtube?.trim() || null,
+      meta_title: data.meta_title?.trim() || null,
+      meta_description: data.meta_description?.trim() || null,
+      meta_keywords: data.meta_keywords?.trim() || null,
+    };
+
+    const rollbackUploads = () => {
+      if (newlyUploadedUrls.length > 0) {
+        removeFiles({ fileUrls: newlyUploadedUrls });
+      }
+    };
+
+    if (isEdit && listingId) {
+      updateListing(
+        { id: listingId, payload: basePayload },
+        {
+          onSuccess: () => handleSubmitSuccess(filesToRemove),
+          onError: rollbackUploads,
+        }
+      );
+      return;
+    }
+
+    const createPayload: CreateListingPayload = {
+      ...(basePayload as Omit<CreateListingPayload, "user_id" | "plan_id" | "plan_tier">),
+      user_id: currentUser.id,
+      plan_id: data.plan_id,
+      plan_tier: data.plan_tier,
+    };
+
+    createListing(createPayload, {
+      onSuccess: () => handleSubmitSuccess(),
+      onError: rollbackUploads,
+    });
   };
+
+  if (isEdit && isListingLoading) {
+    return (
+      <Loader text="Loading business listing details..." size="md" className="min-h-88.5" />
+    );
+  }
+
+  if (isEdit && (listingError || !existingListing)) {
+    return (
+      <div className="w-full max-w-3xl mx-auto mt-15 px-4 py-17">
+        <div className="bg-white rounded-3xl border border-slate-200/80 p-10 text-center space-y-4 shadow-2xs">
+          <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+            <AlertCircle className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-lg font-bold text-slate-900">
+              Listing Not Found
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500">
+              This listing does not exist or you do not have permission to edit it.
+            </p>
+          </div>
+          <Link href="/dashboard/my-listings" className="inline-block pt-2">
+            <Button
+              type="button"
+              className="h-10 px-5 rounded-[10px] bg-[#5c67f2] hover:bg-[#4f59e0] text-white font-semibold cursor-pointer"
+            >
+              Back to My Listings
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (isSubmitted) {
     return (
@@ -284,22 +517,29 @@ export function ListingFormWizard({
     );
   }
 
+  const isSubmitDisabled =
+    isMutating ||
+    !currentUser?.id ||
+    (!isEdit && currentStep === 5 && !selectedPlanId);
+
   return (
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-      {/* Title & Navigation Header (Original Clean Style) */}
+      {/* Title & Navigation Header */}
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            {mode === "create" ? "Add New Business" : "Edit Business Listing"}
+            {isEdit ? "Edit Business Listing" : "Add New Business"}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Complete the 5 steps below to showcase your business to thousands of
-            daily visitors.
+            {isEdit
+              ? "Update your business details across the 4 steps below. Edited listings are sent for admin re-approval."
+              : "Complete the 5 steps below to showcase your business to thousands of daily visitors."}
           </p>
         </div>
         <Button
           type="button"
           variant="outline"
+          disabled={isMutating}
           onClick={() => handleCancelClick("/dashboard/my-listings")}
           className="h-9 px-3.5 rounded-[9px] border-slate-200 text-xs font-semibold text-slate-700 hover:text-slate-900 cursor-pointer"
         >
@@ -307,8 +547,8 @@ export function ListingFormWizard({
         </Button>
       </div>
 
-      {/* Stepper Header (1 to 5) - Visual progress tracker */}
-      <StepperHeader currentStep={currentStep} />
+      {/* Stepper Header */}
+      <StepperHeader currentStep={currentStep} mode={mode} />
 
       {/* Step Form Body */}
       <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-2xs">
@@ -321,17 +561,24 @@ export function ListingFormWizard({
                 (e.target as HTMLElement).tagName !== "TEXTAREA"
               ) {
                 e.preventDefault();
-                if (currentStep < 5) {
-                  handleNext();
+                if (currentStep < maxStep) {
+                  void handleNext();
                 }
               }
             }}
           >
-            {currentStep === 1 && <Step1BasicInfo />}
-            {currentStep === 2 && <Step2ContactLocation />}
-            {currentStep === 3 && <Step3PhotosSocial />}
-            {currentStep === 4 && <Step4SeoDetails />}
-            {currentStep === 5 && <Step5ChoosePlan />}
+            <fieldset disabled={isMutating} className="min-w-0">
+              {currentStep === 1 && <Step1BasicInfo />}
+              {currentStep === 2 && <Step2ContactLocation />}
+              {currentStep === 3 && (
+                <Step3PhotosSocial
+                  onCoverFileSelect={setCoverFile}
+                  onGalleryFilesAdd={handleGalleryFilesAdd}
+                />
+              )}
+              {currentStep === 4 && <Step4SeoDetails />}
+              {!isEdit && currentStep === 5 && <Step5ChoosePlan />}
+            </fieldset>
 
             {/* Stepper Footer Buttons */}
             <div className="pt-6 mt-6 border-t border-slate-100 flex items-center justify-between gap-3">
@@ -340,6 +587,7 @@ export function ListingFormWizard({
                   key="wizard-prev-btn"
                   type="button"
                   variant="outline"
+                  disabled={isMutating}
                   onClick={handlePrev}
                   className="h-11 px-5 rounded-[10px] border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer flex items-center gap-2"
                 >
@@ -350,10 +598,11 @@ export function ListingFormWizard({
                 <div />
               )}
 
-              {currentStep < 5 ? (
+              {currentStep < maxStep ? (
                 <Button
                   key="wizard-next-btn"
                   type="button"
+                  disabled={isMutating}
                   onClick={handleNext}
                   className="h-11 px-5 rounded-[10px] bg-[#5c67f2] hover:bg-[#4f59e0] text-white font-semibold text-xs sm:text-sm shadow-md shadow-indigo-500/20 cursor-pointer flex items-center gap-2"
                 >
@@ -364,18 +613,20 @@ export function ListingFormWizard({
                 <Button
                   key="wizard-submit-btn"
                   type="submit"
-                  disabled={isSubmitting}
-                  className="h-11 px-5 rounded-[10px] bg-[#5c67f2] hover:bg-[#4f59e0] text-white font-semibold text-xs sm:text-sm shadow-md shadow-indigo-500/20 cursor-pointer flex items-center gap-2"
+                  disabled={isSubmitDisabled}
+                  className="h-11 px-5 rounded-[10px] bg-[#5c67f2] hover:bg-[#4f59e0] text-white font-semibold text-xs sm:text-sm shadow-md shadow-indigo-500/20 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
                 >
-                  {isSubmitting ? (
+                  {isMutating ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Submitting Listing...</span>
+                      <Loader inline size="sm" />
+                      <span>
+                        {isEdit ? "Updating Listing..." : "Submitting Listing..."}
+                      </span>
                     </>
                   ) : (
                     <>
                       <Check className="w-4 h-4 stroke-[2.5]" />
-                      <span>Submit</span>
+                      <span>{isEdit ? "Update & Submit" : "Submit"}</span>
                     </>
                   )}
                 </Button>
@@ -385,7 +636,7 @@ export function ListingFormWizard({
         </FormProvider>
       </div>
 
-      {/* Unsaved Changes Confirmation Dialog using common AlertModal */}
+      {/* Unsaved Changes Confirmation Dialog */}
       <AlertModal
         open={showUnsavedModal}
         onOpenChange={(isOpen) => {

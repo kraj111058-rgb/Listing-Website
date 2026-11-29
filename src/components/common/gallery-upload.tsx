@@ -18,6 +18,7 @@ export interface GalleryUploadProps {
   className?: string;
   maxImages?: number;
   maxSizeMB?: number;
+  onFilesAdd?: (items: Array<{ preview: string; file: File }>) => void;
 }
 
 export function GalleryUpload({
@@ -33,6 +34,7 @@ export function GalleryUpload({
   className,
   maxImages = 5,
   maxSizeMB = 5,
+  onFilesAdd,
 }: GalleryUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -72,28 +74,13 @@ export function GalleryUpload({
       validFiles.push(file);
     }
 
-    // Read all valid files as base64 data URLs
-    const readPromises = validFiles.map(
-      (file) =>
-        new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            const res = e.target?.result as string;
-            if (res) resolve(res);
-            else reject(new Error("Empty result"));
-          };
-          reader.onerror = () => reject(new Error("Read failed"));
-          reader.readAsDataURL(file);
-        })
-    );
-
-    Promise.all(readPromises)
-      .then((newUrls) => {
-        onChange([...images, ...newUrls]);
-      })
-      .catch(() => {
-        setUploadError("Failed to read one or more selected images. Please try again.");
-      });
+    // Create lightweight local blob preview URLs
+    const items = validFiles.map((file) => ({
+      preview: URL.createObjectURL(file),
+      file,
+    }));
+    onFilesAdd?.(items);
+    onChange([...images, ...items.map((item) => item.preview)]);
   };
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -136,6 +123,10 @@ export function GalleryUpload({
 
   const handleRemoveImage = (indexToRemove: number) => {
     setUploadError(null);
+    const removed = images[indexToRemove];
+    if (removed?.startsWith("blob:")) {
+      URL.revokeObjectURL(removed);
+    }
     const updated = images.filter((_, idx) => idx !== indexToRemove);
     onChange(updated);
     if (onBlur) onBlur();
@@ -282,6 +273,9 @@ export function GalleryUpload({
                 <button
                   type="button"
                   onClick={() => {
+                    for (const img of images) {
+                      if (img.startsWith("blob:")) URL.revokeObjectURL(img);
+                    }
                     onChange([]);
                     if (onBlur) onBlur();
                   }}

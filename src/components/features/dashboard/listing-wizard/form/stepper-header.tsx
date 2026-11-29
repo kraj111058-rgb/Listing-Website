@@ -19,18 +19,21 @@ export const listingWizardSteps = [
 
 interface StepperHeaderProps {
   currentStep: number;
+  mode?: "create" | "edit";
   onSelectStep?: (stepId: number) => void;
 }
 
 export function StepperHeader({
   currentStep,
+  mode = "create",
   onSelectStep,
 }: StepperHeaderProps) {
+  const visibleSteps =
+    mode === "edit" ? listingWizardSteps.slice(0, 4) : listingWizardSteps;
   const currentStepData =
-    listingWizardSteps.find((s) => s.id === currentStep) ||
-    listingWizardSteps[0];
+    visibleSteps.find((s) => s.id === currentStep) || visibleSteps[0];
   const progressPercent = Math.round(
-    ((currentStep - 1) / (listingWizardSteps.length - 1)) * 100
+    ((currentStep - 1) / Math.max(visibleSteps.length - 1, 1)) * 100
   );
 
   return (
@@ -45,7 +48,7 @@ export function StepperHeader({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                  Step {currentStep} of {listingWizardSteps.length}
+                  Step {currentStep} of {visibleSteps.length}
                 </span>
               </div>
               <h4 className="text-sm font-bold text-slate-900 leading-tight">
@@ -68,7 +71,7 @@ export function StepperHeader({
 
         {/* Step Pills on mobile (Display only - not changing steps on click) */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 -mx-1 px-1 scrollbar-none">
-          {listingWizardSteps.map((step) => {
+          {visibleSteps.map((step) => {
             const isCurrent = currentStep === step.id;
             const isCompleted = currentStep > step.id;
             const Icon = step.icon;
@@ -114,11 +117,11 @@ export function StepperHeader({
 
       {/* Desktop & Tablet Stepper View (>= md) */}
       <div className="hidden md:flex items-center justify-between relative">
-        {listingWizardSteps.map((step, index) => {
+        {visibleSteps.map((step, index) => {
           const isCurrent = currentStep === step.id;
           const isCompleted = currentStep > step.id;
           const Icon = step.icon;
-          const isLast = index === listingWizardSteps.length - 1;
+          const isLast = index === visibleSteps.length - 1;
 
           const stepBadgeAndText = (
             <>
