@@ -1,26 +1,28 @@
 "use client";
 
-import { useEffect } from "react";
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { HelpCircle, Loader2 } from "lucide-react";
 import {
-  Modal,
   InputWithLabel,
-  TextareaWithLabel,
+  Modal,
   SelectWithLabel,
+  TextareaWithLabel,
 } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { faqFormSchema, type FaqFormValues } from "@/schemas";
-import type { ListingFaqItem, UserListingItem } from "@/data";
+import type { ListingFaqWithListing } from "@/services/faq";
+import type { ListingWithRelations } from "@/services/listing";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { HelpCircle, Loader2 } from "lucide-react";
+import { useEffect, useMemo } from "react";
+import { Controller, useForm } from "react-hook-form";
 
 interface ManageFaqModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  editingFaq?: ListingFaqItem | null;
-  listings: UserListingItem[];
+  editingFaq?: ListingFaqWithListing | null;
+  listings: ListingWithRelations[];
   defaultListingId?: string;
+  isSubmitting?: boolean;
   onSave: (data: FaqFormValues) => void;
 }
 
@@ -30,12 +32,13 @@ export function ManageFaqModal({
   editingFaq,
   listings,
   defaultListingId,
+  isSubmitting = false,
   onSave,
 }: ManageFaqModalProps) {
   const isEditing = Boolean(editingFaq);
 
   const fallbackListingId =
-    editingFaq?.listingId ||
+    editingFaq?.listing_id ||
     (defaultListingId && defaultListingId !== "All" ? defaultListingId : "") ||
     listings[0]?.id ||
     "";
@@ -44,7 +47,7 @@ export function ManageFaqModal({
     control,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<FaqFormValues>({
     resolver: zodResolver(faqFormSchema),
     defaultValues: {
@@ -58,23 +61,41 @@ export function ManageFaqModal({
   useEffect(() => {
     if (editingFaq) {
       reset({
-        listingId: editingFaq.listingId,
+        listingId: editingFaq.listing_id,
         question: editingFaq.question,
         answer: editingFaq.answer,
-        isActive: editingFaq.isActive !== false,
+        isActive: editingFaq.status === "Active",
+      });
+    } else if (open) {
+      reset({
+        listingId: fallbackListingId,
+        question: "",
+        answer: "",
+        isActive: true,
       });
     }
-  }, [editingFaq, defaultListingId, listings, reset, open]);
+  }, [editingFaq, defaultListingId, fallbackListingId, reset, open]);
 
   const onSubmit = (data: FaqFormValues) => {
     onSave(data);
-    onOpenChange(false);
   };
 
-  const listingOptions = listings.map((l) => ({
-    value: l.id,
-    label: l.name,
-  }));
+  const listingOptions = useMemo(() => {
+    const opts = listings.map((l) => ({
+      value: l.id,
+      label: l.name,
+    }));
+    if (
+      editingFaq?.listing &&
+      !opts.some((o) => o.value === editingFaq.listing_id)
+    ) {
+      opts.unshift({
+        value: editingFaq.listing_id,
+        label: editingFaq.listing.name,
+      });
+    }
+    return opts;
+  }, [listings, editingFaq]);
 
   return (
     <Modal
@@ -84,8 +105,8 @@ export function ManageFaqModal({
       title={isEditing ? "Edit Custom FAQ" : "Add New Custom FAQ"}
       description={
         isEditing
-          ? "Update question, answer, and visibility for this listing."
-          : "Add frequently asked questions on your specific business list."
+          ? "Update question and answer for this listing."
+          : "Add frequently asked questions for your approved business listing."
       }
       headerIcon={<HelpCircle className="size-5" />}
       asForm={true}
@@ -95,6 +116,7 @@ export function ManageFaqModal({
           <Button
             type="button"
             variant="outline"
+            disabled={isSubmitting}
             onClick={() => onOpenChange(false)}
             className="h-10 px-4 rounded-[10px] text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
@@ -119,101 +141,80 @@ export function ManageFaqModal({
         </div>
       }
     >
-      <div className="space-y-4 pt-1">
-        {/* Business Listing Selector using Controller */}
+      <div className="space-y-4.5 py-1">
+        {/* Listing Selection */}
         <Controller
           name="listingId"
           control={control}
           render={({ field }) => (
             <SelectWithLabel
-              label="Associated Business Listing"
-              placeholder="Select a business listing..."
+              label="Target Business Listing"
+              placeholder="Select approved business..."
+              options={listingOptions}
               value={field.value}
               onValueChange={field.onChange}
               error={errors.listingId?.message}
-              options={listingOptions}
+              disabled={isEditing || isSubmitting}
             />
           )}
         />
 
-        {/* Question Field using Controller */}
+        {/* Question */}
         <Controller
           name="question"
           control={control}
           render={({ field }) => (
             <InputWithLabel
               label="Question"
-              placeholder="e.g. Do you offer free consultations or home visits?"
+              placeholder="e.g. What are your opening and closing hours?"
+              value={field.value}
+              onChange={field.onChange}
               error={errors.question?.message}
-              rightElement={
-                <span
-                  className={`text-[11px] font-mono ${
-                    (field.value || "").length > 140
-                      ? "text-amber-600 font-semibold"
-                      : "text-slate-400"
-                  }`}
-                >
-                  {(field.value || "").length}/150
-                </span>
-              }
-              {...field}
+              disabled={isSubmitting}
             />
           )}
         />
 
-        {/* Answer Field using Controller */}
+        {/* Answer */}
         <Controller
           name="answer"
           control={control}
           render={({ field }) => (
             <TextareaWithLabel
               label="Answer"
+              placeholder="Provide a clear, detailed, and accurate answer for visitors..."
               rows={4}
-              placeholder="Provide a clear, direct answer to help prospective customers get the right information..."
+              value={field.value}
+              onChange={field.onChange}
               error={errors.answer?.message}
-              rightElement={
-                <span
-                  className={`text-[11px] font-mono ${
-                    (field.value || "").length > 550
-                      ? "text-amber-600 font-semibold"
-                      : "text-slate-400"
-                  }`}
-                >
-                  {(field.value || "").length}/600
-                </span>
-              }
-              {...field}
+              disabled={isSubmitting}
+              className="resize-none text-xs sm:text-sm"
             />
           )}
         />
 
-        {/* Status Toggle Switch using Controller */}
-        <Controller
-          name="isActive"
-          control={control}
-          render={({ field }) => (
-            <div className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/70">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      field.value ? "bg-emerald-500" : "bg-slate-400"
-                    }`}
-                  />
-                  <span>Status ({field.value ? "Active" : "Inactive"})</span>
-                </div>
-                <p className="text-[11px] text-slate-500">
-                  Visible on your business listing page when set to Active.
-                </p>
-              </div>
+        {/* Visibility Toggle */}
+        <div className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/50">
+          <div className="space-y-0.5">
+            <span className="text-xs font-bold text-slate-900 block">
+              Status
+            </span>
+            <span className="text-[11px] text-slate-500 block">
+              Keep active so it becomes visible once approved.
+            </span>
+          </div>
+          <Controller
+            name="isActive"
+            control={control}
+            render={({ field }) => (
               <Switch
                 checked={field.value}
                 onCheckedChange={field.onChange}
-                className="data-[state=checked]:bg-emerald-600 cursor-pointer"
+                disabled={isSubmitting}
               />
-            </div>
-          )}
-        />
+            )}
+          />
+        </div>
       </div>
     </Modal>
   );

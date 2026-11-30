@@ -1,21 +1,34 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { AlertModal } from "@/components/common";
-import {
-  initialListingFaqs,
-  initialUserListings,
-  type ListingFaqItem,
-  type UserListingItem,
-} from "@/data";
+import { Button } from "@/components/ui/button";
+import { ListingApprovalStatus, ListingStatus } from "@/enums";
+import { useDebounce } from "@/hooks";
 import type { FaqFormValues } from "@/schemas";
+import { useCurrentUser } from "@/services/auth";
+import {
+  useCreateFaq,
+  useDeleteFaq,
+  useMyFaqs,
+  useToggleFaqStatus,
+  useUpdateFaq,
+  type ListingFaqWithListing,
+} from "@/services/faq";
+import { useMyListings } from "@/services/listing";
 import { PlusCircle } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { FaqsEmpty } from "./faqs-empty";
 import { FaqsFilters, type FaqStatusTabItem } from "./faqs-filters";
 import { FaqsTable } from "./faqs-table";
 import { ManageFaqModal } from "./manage-faq-modal";
+
+const STATUS_TABS: FaqStatusTabItem[] = [
+  { id: "All", label: "All" },
+  { id: ListingApprovalStatus.APPROVED, label: "Approved" },
+  { id: ListingApprovalStatus.PENDING, label: "Pending" },
+  { id: ListingApprovalStatus.REJECTED, label: "Rejected" },
+];
 
 interface FaqsManagerViewProps {
   initialListingId?: string;
@@ -25,227 +38,224 @@ export function FaqsManagerView({ initialListingId }: FaqsManagerViewProps) {
   const searchParams = useSearchParams();
   const queryListingId = searchParams.get("listingId") || initialListingId;
 
-  // Active listings
-  const listings: UserListingItem[] = initialUserListings;
+  // Current logged in user
+  const { data: currentUser, isLoading: isUserLoading } = useCurrentUser();
+  const userId = currentUser?.id;
 
-  // Default listing filter: if passed via URL and exists in listings, select it; otherwise "All"
+  // Real Listings query (fetch ONLY approved listings of this user)
+  const { data: listingsResponse } = useMyListings({
+    page: 1,
+    pageLimit: 100,
+    approvalStatus: ListingApprovalStatus.APPROVED,
+  });
+  const approvedListings = listingsResponse?.data || [];
+
+  // Default listing filter: if passed via URL and exists in approved listings, select it; otherwise "All"
   const defaultListingFilter =
-    queryListingId && listings.some((l) => l.id === queryListingId)
+    queryListingId && approvedListings.some((l) => l.id === queryListingId)
       ? queryListingId
       : "All";
 
-  const [selectedListingId, setSelectedListingId] = useState<string>(defaultListingFilter);
-  const [faqs, setFaqs] = useState<ListingFaqItem[]>(initialListingFaqs);
+  const [selectedListingId, setSelectedListingId] =
+    useState<string>(defaultListingFilter);
+
+  useEffect(() => {
+    if (queryListingId) {
+      setSelectedListingId(queryListingId);
+    }
+  }, [queryListingId]);
+  
   const [statusFilter, setStatusFilter] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebounce(searchQuery.trim(), 400);
+
+  // Pagination
+  const [page, setPage] = useState(1);
+  const pageLimit = 10;
 
   // Modals state
   const [isManageModalOpen, setIsManageModalOpen] = useState(false);
-  const [editingFaq, setEditingFaq] = useState<ListingFaqItem | null>(null);
+  const [editingFaq, setEditingFaq] = useState<ListingFaqWithListing | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [faqToDelete, setFaqToDelete] = useState<ListingFaqItem | null>(null);
+  const [faqToDelete, setFaqToDelete] = useState<ListingFaqWithListing | null>(null);
 
-  // Toggle active/inactive state
-  const toggleActive = (id: string) => {
-    setFaqs((prev) =>
-      prev.map((item) => {
-        if (item.id === id) {
-          const currentActive = item.isActive !== false;
-          return { ...item, isActive: !currentActive };
-        }
-        return item;
-      })
-    );
-  };
+  // Real FAQs Query
+  const { data: faqsResponse, isLoading: isFaqsLoading } = useMyFaqs(userId, {
+    page,
+    pageLimit,
+    search: debouncedSearch,
+    approvalStatus:
+      statusFilter !== "All"
+        ? (statusFilter as ListingApprovalStatus)
+        : undefined,
+    listingId: selectedListingId !== "All" ? selectedListingId : undefined,
+  });
 
-  // CRUD handlers
+  const isLoading = isUserLoading || isFaqsLoading;
+  const faqs = faqsResponse?.data || [];
+  const total = faqsResponse?.total || 0;
+
+  // Mutations
+  const { mutate: createFaq, isPending: isCreating } = useCreateFaq();
+  const { mutate: updateFaq, isPending: isUpdating } = useUpdateFaq();
+  const { mutate: toggleStatus } = useToggleFaqStatus();
+  const { mutate: deleteFaq, isPending: isDeleting } = useDeleteFaq();
+
+  // Handlers
   const handleOpenAdd = () => {
     setEditingFaq(null);
     setIsManageModalOpen(true);
   };
 
-  const handleOpenEdit = (faq: ListingFaqItem) => {
+  const handleOpenEdit = (faq: ListingFaqWithListing) => {
     setEditingFaq(faq);
     setIsManageModalOpen(true);
   };
 
-  const handleOpenDelete = (faq: ListingFaqItem) => {
+  const handleOpenDelete = (faq: ListingFaqWithListing) => {
     setFaqToDelete(faq);
     setIsDeleteModalOpen(true);
   };
 
+  const handleToggleActive = (id: string, nextStatus: ListingStatus) => {
+    toggleStatus({ id, status: nextStatus });
+  };
+
   const handleSaveFaq = (data: FaqFormValues) => {
     if (editingFaq) {
-      setFaqs((prev) =>
-        prev.map((f) =>
-          f.id === editingFaq.id
-            ? {
-                ...f,
-                listingId: data.listingId,
-                question: data.question,
-                answer: data.answer,
-                isActive: data.isActive,
-              }
-            : f
-        )
+      updateFaq(
+        {
+          id: editingFaq.id,
+          question: data.question,
+          answer: data.answer,
+          status: data.isActive ? ListingStatus.ACTIVE : ListingStatus.INACTIVE,
+        },
+        {
+          onSuccess: () => {
+            setEditingFaq(null);
+            setIsManageModalOpen(false);
+          },
+        }
       );
-      setEditingFaq(null);
     } else {
-      const newFaq: ListingFaqItem = {
-        id: `faq-${Date.now()}`,
-        listingId: data.listingId,
-        question: data.question,
-        answer: data.answer,
-        createdAt: "Today",
-        isActive: data.isActive,
-      };
-      setFaqs((prev) => [newFaq, ...prev]);
+      createFaq(
+        {
+          listing_id: data.listingId,
+          question: data.question,
+          answer: data.answer,
+          status: data.isActive ? ListingStatus.ACTIVE : ListingStatus.INACTIVE,
+        },
+        {
+          onSuccess: () => {
+            setIsManageModalOpen(false);
+          },
+        }
+      );
     }
   };
 
   const confirmDeleteFaq = () => {
     if (faqToDelete) {
-      setFaqs((prev) => prev.filter((f) => f.id !== faqToDelete.id));
-      setFaqToDelete(null);
-      setIsDeleteModalOpen(false);
+      deleteFaq(faqToDelete.id, {
+        onSuccess: () => {
+          setFaqToDelete(null);
+          setIsDeleteModalOpen(false);
+        },
+      });
     }
   };
 
-  // Listings lookup map
-  const listingsMap = useMemo(() => {
-    const map = new Map<string, UserListingItem>();
-    listings.forEach((l) => map.set(l.id, l));
-    return map;
-  }, [listings]);
-
-  // Tab counts based on current listing filter
-  const listingScopedFaqs = useMemo(() => {
-    if (selectedListingId === "All") return faqs;
-    return faqs.filter((f) => f.listingId === selectedListingId);
-  }, [faqs, selectedListingId]);
-
-  const allCount = listingScopedFaqs.length;
-  const approvedCount = listingScopedFaqs.filter(
-    (f) => (listingsMap.get(f.listingId)?.status || "Approved") === "Approved"
-  ).length;
-  const pendingCount = listingScopedFaqs.filter(
-    (f) => listingsMap.get(f.listingId)?.status === "Pending"
-  ).length;
-  const rejectedCount = listingScopedFaqs.filter(
-    (f) => listingsMap.get(f.listingId)?.status === "Rejected"
-  ).length;
-
-  const tabs: FaqStatusTabItem[] = [
-    { id: "All", label: "All", count: allCount },
-    { id: "Approved", label: "Approved", count: approvedCount },
-    { id: "Pending", label: "Pending", count: pendingCount },
-    { id: "Rejected", label: "Rejected", count: rejectedCount },
-  ];
-
-  // Filtered FAQs (by Listing + Approval Status Tab + Search Query)
-  const filteredFaqs = useMemo(() => {
-    return faqs.filter((item) => {
-      // 1. Business listing filter
-      if (selectedListingId !== "All" && item.listingId !== selectedListingId) {
-        return false;
-      }
-
-      // 2. Approval status tab filter (All, Approved, Pending, Rejected)
-      const listing = listingsMap.get(item.listingId);
-      const listingStatus = listing?.status || "Approved";
-      if (statusFilter !== "All" && listingStatus !== statusFilter) {
-        return false;
-      }
-
-      // 3. Search query filter
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase();
-        const matchesQuestion = item.question.toLowerCase().includes(query);
-        const matchesAnswer = item.answer.toLowerCase().includes(query);
-        const matchesListingName = listing?.name.toLowerCase().includes(query) ?? false;
-        if (!matchesQuestion && !matchesAnswer && !matchesListingName) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [faqs, selectedListingId, statusFilter, searchQuery, listingsMap]);
-
-  const isFiltered =
-    selectedListingId !== "All" || statusFilter !== "All" || searchQuery.trim().length > 0;
+  const hasActiveFilter = Boolean(debouncedSearch) || statusFilter !== "All";
 
   return (
     <div className="space-y-6">
-      {/* Top Header & Add Action matching My Business Listings */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Custom FAQs
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Manage custom frequently asked questions across your business listings to resolve customer inquiries faster.
+      {/* 1. Header Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-7 rounded-3xl bg-linear-to-r from-indigo-900 via-indigo-950 to-slate-950 text-white shadow-xl shadow-indigo-950/20 relative overflow-hidden">
+        <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="space-y-1 relative z-10">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-semibold mb-1">
+            <span>Listing Add-ons</span>
+          </div>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+            Custom Business FAQs
+          </h1>
+          <p className="text-xs sm:text-sm text-indigo-200/80 max-w-xl font-normal">
+            Add detailed answers to common customer questions. FAQs become
+            publicly visible on your business page once approved by admin.
           </p>
         </div>
 
-        <Button
-          type="button"
-          onClick={handleOpenAdd}
-          className="h-11 px-5 rounded-[10px] bg-[#5c67f2] hover:bg-[#4f59e0] text-white font-semibold text-xs sm:text-sm shadow-md shadow-indigo-500/20 transition-all cursor-pointer flex items-center gap-2 shrink-0"
-        >
-          <PlusCircle className="w-4 h-4" />
-          <span>Add New FAQ</span>
-        </Button>
+        <div className="flex items-center gap-2.5 relative z-10">
+          <Button
+            onClick={handleOpenAdd}
+            className="h-10 sm:h-11 px-4 sm:px-5 rounded-xl bg-white hover:bg-slate-100 text-indigo-950 text-xs sm:text-sm font-bold shadow-md cursor-pointer flex items-center gap-2 transition-all shrink-0"
+          >
+            <PlusCircle className="size-4 text-indigo-600" />
+            <span>Add FAQ</span>
+          </Button>
+        </div>
       </div>
 
-      {/* Tabs & Search Filter Bar */}
+      {/* 2. Filters & Search */}
       <FaqsFilters
-        tabs={tabs}
+        tabs={STATUS_TABS}
         activeFilter={statusFilter}
-        onFilterChange={setStatusFilter}
+        onFilterChange={(val) => {
+          setStatusFilter(val);
+          setPage(1);
+        }}
         searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        listings={listings}
+        onSearchChange={(val) => {
+          setSearchQuery(val);
+          setPage(1);
+        }}
+        listings={approvedListings}
         selectedListingId={selectedListingId}
-        onListingChange={setSelectedListingId}
+        onListingChange={(val) => {
+          setSelectedListingId(val);
+          setPage(1);
+        }}
       />
 
-      {/* Table or Empty State matching My Business Listings */}
-      {filteredFaqs.length === 0 ? (
-        <FaqsEmpty onAddNew={handleOpenAdd} isFiltered={isFiltered} />
+      {/* 3. Main Data Content */}
+      {faqs.length === 0 && !isLoading && !hasActiveFilter ? (
+        <FaqsEmpty onAddNew={handleOpenAdd} />
       ) : (
         <FaqsTable
-          faqs={filteredFaqs}
-          listings={listings}
+          faqs={faqs}
+          isLoading={isLoading}
+          total={total}
+          currentPage={page}
+          pageLimit={pageLimit}
+          onPageChange={setPage}
+          hasActiveFilter={hasActiveFilter}
           onEdit={handleOpenEdit}
           onDelete={handleOpenDelete}
-          onToggleActive={toggleActive}
+          onToggleActive={handleToggleActive}
         />
       )}
 
-      {/* Add / Edit FAQ Modal */}
+      {/* 4. Add / Edit FAQ Modal */}
       <ManageFaqModal
         open={isManageModalOpen}
         onOpenChange={setIsManageModalOpen}
         editingFaq={editingFaq}
-        listings={listings}
+        listings={approvedListings}
         defaultListingId={selectedListingId}
+        isSubmitting={isCreating || isUpdating}
         onSave={handleSaveFaq}
       />
 
-      {/* Delete Confirmation Alert Modal matching My Business Listings */}
+      {/* 5. Delete FAQ AlertModal */}
       <AlertModal
         open={isDeleteModalOpen}
         onOpenChange={setIsDeleteModalOpen}
         title="Delete Custom FAQ"
-        description={
-          faqToDelete
-            ? `Are you sure you want to delete "${faqToDelete.question}"? This will permanently remove it from your live business listing.`
-            : "Are you sure you want to delete this FAQ? This action cannot be undone."
-        }
-        confirmLabel="Delete FAQ"
-        cancelLabel="Cancel"
+        description={`Are you sure you want to permanently delete this FAQ ("${faqToDelete?.question}")? This action cannot be undone.`}
+        confirmLabel={isDeleting ? "Deleting..." : "Delete FAQ"}
         confirmVariant="destructive"
+        isLoading={isDeleting}
         onConfirm={confirmDeleteFaq}
       />
     </div>

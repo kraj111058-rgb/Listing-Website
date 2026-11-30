@@ -7,3 +7,4 @@ export * from "./location";
 export * from "./storage";
 export * from "./auth";
 export * from "./listing";
+export * from "./faq";

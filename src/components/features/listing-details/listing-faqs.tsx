@@ -1,3 +1,5 @@
+"use client";
+
 import { HelpCircle } from "lucide-react";
 import {
   Accordion,
@@ -5,27 +7,34 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from "@/components/ui/accordion";
-import type { ListingItem } from "@/data";
+import { usePublicListingFaqs } from "@/services/faq";
 
 interface ListingFAQsProps {
-  listing: ListingItem;
+  listing: any;
 }
 
 export function ListingFAQs({ listing }: ListingFAQsProps) {
-  const faqs = listing.faqs || [
-    {
-      question: `What is ${listing.name}?`,
-      answer: `${listing.name} is a premier business operating in ${listing.category} located in ${listing.city}.`,
-    },
-    {
-      question: `Where is ${listing.name} located?`,
-      answer: `${listing.name} is located at ${listing.address}.`,
-    },
-    {
-      question: `How can I contact ${listing.name}?`,
-      answer: `You can reach ${listing.name} by calling ${listing.phone} or via their listed email and website.`,
-    },
-  ];
+  const { data: dbFaqs = [] } = usePublicListingFaqs(listing?.id);
+
+  const faqs =
+    dbFaqs.length > 0
+      ? dbFaqs
+      : listing?.faqs?.length > 0
+        ? listing.faqs
+        : [
+            {
+              question: `What is ${listing?.name || "this business"}?`,
+              answer: `${listing?.name || "This business"} is a premier business operating in ${listing?.category?.name || listing?.category || "its category"} located in ${listing?.city?.name || listing?.city || "the city"}.`,
+            },
+            {
+              question: `Where is ${listing?.name || "this business"} located?`,
+              answer: `${listing?.name || "This business"} is located at ${listing?.address || "the registered address"}.`,
+            },
+            {
+              question: `How can I contact ${listing?.name || "this business"}?`,
+              answer: `You can reach ${listing?.name || "this business"} by calling ${listing?.phone || "the business contact"} or via their listed email and website.`,
+            },
+          ];
 
   return (
     <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-[0_4px_24px_rgba(0,0,0,0.04)] space-y-5">
@@ -35,9 +44,9 @@ export function ListingFAQs({ listing }: ListingFAQsProps) {
       </h2>
 
       <Accordion defaultValue={["item-0"]} className="space-y-3.5">
-        {faqs.map((faq, i) => (
+        {faqs.map((faq: any, i: number) => (
           <AccordionItem
-            key={i}
+            key={faq.id || i}
             value={`item-${i}`}
             className="rounded-2xl border border-slate-200/80 bg-slate-50/40 hover:bg-slate-50/70 shadow-xs overflow-hidden border-b-0 transition-colors"
           >
