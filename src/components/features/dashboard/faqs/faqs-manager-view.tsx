@@ -16,8 +16,8 @@ import {
 } from "@/services/faq";
 import { useMyListings } from "@/services/listing";
 import { PlusCircle } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { FaqsEmpty } from "./faqs-empty";
 import { FaqsFilters, type FaqStatusTabItem } from "./faqs-filters";
 import { FaqsTable } from "./faqs-table";
@@ -36,7 +36,10 @@ interface FaqsManagerViewProps {
 
 export function FaqsManagerView({ initialListingId }: FaqsManagerViewProps) {
   const searchParams = useSearchParams();
-  const queryListingId = searchParams.get("listingId") || initialListingId;
+  const router = useRouter();
+  const pathname = usePathname();
+  const selectedListingId =
+    searchParams.get("listingId") || initialListingId || "All";
 
   // Current logged in user
   const { data: currentUser, isLoading: isUserLoading } = useCurrentUser();
@@ -50,21 +53,6 @@ export function FaqsManagerView({ initialListingId }: FaqsManagerViewProps) {
   });
   const approvedListings = listingsResponse?.data || [];
 
-  // Default listing filter: if passed via URL and exists in approved listings, select it; otherwise "All"
-  const defaultListingFilter =
-    queryListingId && approvedListings.some((l) => l.id === queryListingId)
-      ? queryListingId
-      : "All";
-
-  const [selectedListingId, setSelectedListingId] =
-    useState<string>(defaultListingFilter);
-
-  useEffect(() => {
-    if (queryListingId) {
-      setSelectedListingId(queryListingId);
-    }
-  }, [queryListingId]);
-  
   const [statusFilter, setStatusFilter] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearch = useDebounce(searchQuery.trim(), 400);
@@ -98,8 +86,13 @@ export function FaqsManagerView({ initialListingId }: FaqsManagerViewProps) {
   // Mutations
   const { mutate: createFaq, isPending: isCreating } = useCreateFaq();
   const { mutate: updateFaq, isPending: isUpdating } = useUpdateFaq();
-  const { mutate: toggleStatus } = useToggleFaqStatus();
+  const {
+    mutate: toggleStatus,
+    isPending: isTogglingStatus,
+    variables: togglingVars,
+  } = useToggleFaqStatus();
   const { mutate: deleteFaq, isPending: isDeleting } = useDeleteFaq();
+  const togglingId = isTogglingStatus ? togglingVars?.id ?? null : null;
 
   // Handlers
   const handleOpenAdd = () => {
@@ -165,7 +158,22 @@ export function FaqsManagerView({ initialListingId }: FaqsManagerViewProps) {
     }
   };
 
-  const hasActiveFilter = Boolean(debouncedSearch) || statusFilter !== "All";
+  const handleListingChange = (val: string) => {
+    const nextParams = new URLSearchParams(searchParams.toString());
+    if (val === "All") {
+      nextParams.delete("listingId");
+    } else {
+      nextParams.set("listingId", val);
+    }
+    const qs = nextParams.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    setPage(1);
+  };
+
+  const hasActiveFilter =
+    Boolean(debouncedSearch) ||
+    statusFilter !== "All" ||
+    selectedListingId !== "All";
 
   return (
     <div className="space-y-6">
@@ -212,10 +220,7 @@ export function FaqsManagerView({ initialListingId }: FaqsManagerViewProps) {
         }}
         listings={approvedListings}
         selectedListingId={selectedListingId}
-        onListingChange={(val) => {
-          setSelectedListingId(val);
-          setPage(1);
-        }}
+        onListingChange={handleListingChange}
       />
 
       {/* 3. Main Data Content */}
@@ -230,6 +235,7 @@ export function FaqsManagerView({ initialListingId }: FaqsManagerViewProps) {
           pageLimit={pageLimit}
           onPageChange={setPage}
           hasActiveFilter={hasActiveFilter}
+          togglingId={togglingId}
           onEdit={handleOpenEdit}
           onDelete={handleOpenDelete}
           onToggleActive={handleToggleActive}
@@ -239,7 +245,12 @@ export function FaqsManagerView({ initialListingId }: FaqsManagerViewProps) {
       {/* 4. Add / Edit FAQ Modal */}
       <ManageFaqModal
         open={isManageModalOpen}
-        onOpenChange={setIsManageModalOpen}
+        onOpenChange={(open) => {
+          if (!isCreating && !isUpdating) {
+            setIsManageModalOpen(open);
+            if (!open) setEditingFaq(null);
+          }
+        }}
         editingFaq={editingFaq}
         listings={approvedListings}
         defaultListingId={selectedListingId}
@@ -250,7 +261,12 @@ export function FaqsManagerView({ initialListingId }: FaqsManagerViewProps) {
       {/* 5. Delete FAQ AlertModal */}
       <AlertModal
         open={isDeleteModalOpen}
-        onOpenChange={setIsDeleteModalOpen}
+        onOpenChange={(open) => {
+          if (!isDeleting) {
+            setIsDeleteModalOpen(open);
+            if (!open) setFaqToDelete(null);
+          }
+        }}
         title="Delete Custom FAQ"
         description={`Are you sure you want to permanently delete this FAQ ("${faqToDelete?.question}")? This action cannot be undone.`}
         confirmLabel={isDeleting ? "Deleting..." : "Delete FAQ"}

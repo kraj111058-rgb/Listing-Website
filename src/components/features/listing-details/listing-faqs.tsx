@@ -7,24 +7,31 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from "@/components/ui/accordion";
+import type { ListingItem } from "@/data";
 import { usePublicListingFaqs } from "@/services/faq";
 
+interface DisplayFaqItem {
+  id?: string;
+  question: string;
+  answer: string;
+}
+
 interface ListingFAQsProps {
-  listing: any;
+  listing: ListingItem;
 }
 
 export function ListingFAQs({ listing }: ListingFAQsProps) {
   const { data: dbFaqs = [] } = usePublicListingFaqs(listing?.id);
 
-  const faqs =
+  const faqs: DisplayFaqItem[] =
     dbFaqs.length > 0
       ? dbFaqs
-      : listing?.faqs?.length > 0
+      : listing?.faqs && listing.faqs.length > 0
         ? listing.faqs
         : [
             {
               question: `What is ${listing?.name || "this business"}?`,
-              answer: `${listing?.name || "This business"} is a premier business operating in ${listing?.category?.name || listing?.category || "its category"} located in ${listing?.city?.name || listing?.city || "the city"}.`,
+              answer: `${listing?.name || "This business"} is a premier business operating in ${listing?.category || "its category"} located in ${listing?.city || "the city"}.`,
             },
             {
               question: `Where is ${listing?.name || "this business"} located?`,
@@ -44,7 +51,7 @@ export function ListingFAQs({ listing }: ListingFAQsProps) {
       </h2>
 
       <Accordion defaultValue={["item-0"]} className="space-y-3.5">
-        {faqs.map((faq: any, i: number) => (
+        {faqs.map((faq, i) => (
           <AccordionItem
             key={faq.id || i}
             value={`item-${i}`}

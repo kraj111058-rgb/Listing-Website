@@ -87,6 +87,7 @@ interface FaqsTableProps {
   pageLimit?: number;
   onPageChange?: (page: number) => void;
   hasActiveFilter?: boolean;
+  togglingId?: string | null;
   onEdit: (faq: ListingFaqWithListing) => void;
   onDelete: (faq: ListingFaqWithListing) => void;
   onToggleActive: (id: string, nextStatus: ListingStatus) => void;
@@ -100,6 +101,7 @@ export function FaqsTable({
   pageLimit = 10,
   onPageChange,
   hasActiveFilter = false,
+  togglingId,
   onEdit,
   onDelete,
   onToggleActive,
@@ -226,12 +228,13 @@ export function FaqsTable({
           const isApproved =
             faq.approval_status === ListingApprovalStatus.APPROVED;
           const isActive = isApproved && faq.status === ListingStatus.ACTIVE;
+          const isRowToggling = togglingId === faq.id;
 
           return (
             <div className="flex items-center gap-2 min-w-[110px]">
               <Switch
                 checked={isActive}
-                disabled={!isApproved}
+                disabled={!isApproved || isRowToggling}
                 onCheckedChange={() =>
                   onToggleActive(
                     faq.id,
@@ -278,7 +281,7 @@ export function FaqsTable({
         ),
       },
     ],
-    [onEdit, onDelete, onToggleActive, currentPage, pageLimit]
+    [onEdit, onDelete, onToggleActive, currentPage, pageLimit, togglingId]
   );
 
   return (

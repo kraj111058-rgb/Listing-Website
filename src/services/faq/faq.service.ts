@@ -119,6 +119,8 @@ export const faqService = {
         ...updateData,
         approval_status: ListingApprovalStatus.PENDING,
         rejection_reason: null,
+        approved_at: null,
+        rejected_at: null,
         updated_at: new Date().toISOString(),
       })
       .eq("id", id)

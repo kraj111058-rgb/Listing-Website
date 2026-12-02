@@ -34,13 +34,24 @@ export function FaqsFilters({
   selectedListingId,
   onListingChange,
 }: FaqsFiltersProps) {
-  const listingOptions = useMemo(
-    () => [
+  const listingOptions = useMemo(() => {
+    const opts = [
       { value: "All", label: "All Business Listings" },
       ...listings.map((l) => ({ value: l.id, label: l.name })),
-    ],
-    [listings]
-  );
+    ];
+
+    if (
+      selectedListingId !== "All" &&
+      !opts.some((o) => o.value === selectedListingId)
+    ) {
+      opts.push({
+        value: selectedListingId,
+        label: "Selected Listing",
+      });
+    }
+
+    return opts;
+  }, [listings, selectedListingId]);
 
   return (
     <div className="p-3 sm:p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-3 sm:space-y-4">
