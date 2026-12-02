@@ -13,7 +13,7 @@ export function CategoriesCta() {
       </p>
 
       <Link
-        href="/listings/create"
+        href="/dashboard/create-listing"
         className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-[10px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/20 hover:shadow-lg transition-all hover:-translate-y-0.5"
       >
         <Plus size={16} className="stroke-[2.5]" />

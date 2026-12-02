@@ -11,6 +11,7 @@ import {
   ListingPlanTier,
   ListingStatus,
 } from "@/enums";
+import { isPlanExpired } from "@/lib/utils";
 import type { ListingWithRelations } from "@/services";
 import { type ColumnDef } from "@tanstack/react-table";
 import {
@@ -33,12 +34,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-function isPlanExpired(planExpiresAt?: string | null): boolean {
-  if (!planExpiresAt) return false;
-  const expiresTime = new Date(planExpiresAt).getTime();
-  return !Number.isNaN(expiresTime) && expiresTime <= Date.now();
-}
-
 interface ListingActionsCellProps {
   listing: ListingWithRelations;
   onDelete: (listing: ListingWithRelations) => void;
@@ -53,8 +48,11 @@ function ListingActionsCell({ listing, onDelete }: ListingActionsCellProps) {
   const isExpired = isPlanExpired(listing.plan_expires_at);
   const isPubliclyLive =
     isApproved && listing.status === ListingStatus.ACTIVE && !isExpired;
-  const canManageServices =
-    isApproved && listing.plan_tier !== ListingPlanTier.FREE;
+  const hasServicesAccess =
+    listing.plan?.services_limit !== undefined
+      ? listing.plan.services_limit > 0
+      : listing.plan_tier !== ListingPlanTier.FREE;
+  const canManageServices = isApproved && hasServicesAccess;
 
   return (
     <div className="flex items-center justify-end">
@@ -350,7 +348,10 @@ export function MyListingsTable({
           const listing = row.original;
           const isApproved =
             listing.approval_status === ListingApprovalStatus.APPROVED;
-          const isPaidPlan = listing.plan_tier !== ListingPlanTier.FREE;
+          const isPaidPlan =
+            listing.plan?.services_limit !== undefined
+              ? listing.plan.services_limit > 0
+              : listing.plan_tier !== ListingPlanTier.FREE;
 
           if (!isPaidPlan || !isApproved) {
             return (

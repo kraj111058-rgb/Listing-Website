@@ -25,7 +25,7 @@ export function AdvertiseCta() {
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
           <Link
-            href="/listings/create"
+            href="/dashboard/create-listing"
             className="border-2 border-white bg-white text-primary hover:bg-slate-50 font-bold px-8 py-3 rounded-[10px] shadow-lg transition-all hover:-translate-y-0.5 w-full sm:w-auto text-center flex justify-center items-center gap-1.5"
           >
             <Plus size={18} className="-ml-4" />

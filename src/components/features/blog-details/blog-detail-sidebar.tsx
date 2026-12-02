@@ -48,7 +48,7 @@ export function BlogDetailSidebar({ currentSlug }: BlogDetailSidebarProps) {
           </p>
 
           <Button
-            onClick={() => router.push("/listings/create")}
+            onClick={() => router.push("/dashboard/create-listing")}
             className="w-full bg-gradient-to-r from-indigo-500 to-fuchsia-600 hover:from-indigo-600 hover:to-fuchsia-700 text-white font-bold text-sm py-3 rounded-xl shadow-lg shadow-indigo-600/30 transition-all cursor-pointer border-0"
           >
             <Plus className="w-4 h-4 mr-1.5" />

@@ -4,7 +4,7 @@ import { ListingServicesManagerView } from "@/components/features/dashboard/list
 export const metadata: Metadata = {
   title: "Manage Services & Products | Dashboard",
   description:
-    "Add, edit, and organize offerings and pricing for your featured business listing on IndianListingBucket.",
+    "Add, edit, and organize services and products for your featured business listing on IndianListingBucket.",
 };
 
 export default async function ListingServicesProductsPage({

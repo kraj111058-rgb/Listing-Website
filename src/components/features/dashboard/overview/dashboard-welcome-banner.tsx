@@ -1,19 +1,23 @@
 "use client";
 
-import Link from "next/link";
-import { PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PlusCircle } from "lucide-react";
+import Link from "next/link";
 
 interface DashboardWelcomeBannerProps {
   userName?: string;
-  totalViews?: number;
-  newInquiries?: number;
+  totalListings?: number;
+  approvedListings?: number;
+  pendingListings?: number;
+  isLoading?: boolean;
 }
 
 export function DashboardWelcomeBanner({
-  userName = "Rahul Sharma",
-  totalViews = 4820,
-  newInquiries = 14,
+  userName = "User",
+  totalListings = 0,
+  approvedListings = 0,
+  pendingListings = 0,
+  isLoading = false,
 }: DashboardWelcomeBannerProps) {
   return (
     <div className="relative overflow-hidden rounded-2xl bg-white border border-border p-5 sm:p-6 shadow-2xs">
@@ -27,17 +31,28 @@ export function DashboardWelcomeBanner({
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
             Welcome back, {userName} 👋
           </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            Your listings gained{" "}
-            <strong className="text-foreground font-semibold">
-              {totalViews.toLocaleString()} views
-            </strong>{" "}
-            and{" "}
-            <strong className="text-foreground font-semibold">
-              {newInquiries} inquiries
-            </strong>{" "}
-            this month.
-          </p>
+          {isLoading ? (
+            <div className="h-4 w-72 max-w-full bg-slate-200/70 animate-pulse rounded mt-1" />
+          ) : totalListings === 0 ? (
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              Get started by submitting your first business listing to reach customers across India.
+            </p>
+          ) : (
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              You have{" "}
+              <strong className="text-foreground font-semibold">
+                {totalListings} {totalListings === 1 ? "listing" : "listings"}
+              </strong>{" "}
+              registered —{" "}
+              <strong className="text-foreground font-semibold">
+                {approvedListings} approved
+              </strong>{" "}
+              &{" "}
+              <strong className="text-foreground font-semibold">
+                {pendingListings} pending listing.
+              </strong>
+            </p>
+          )}
         </div>
 
         {/* Right: Quick Action Buttons */}

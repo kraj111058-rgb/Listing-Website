@@ -66,7 +66,7 @@ export function BlogDetailContent({ post }: BlogDetailContentProps) {
           </p>
 
           <div className="pt-2 flex items-center gap-3.5 flex-wrap">
-            <Link href="/listings/create">
+            <Link href="/dashboard/create-listing">
               <Button className="bg-gradient-to-r from-indigo-500 to-fuchsia-600 hover:from-indigo-600 hover:to-fuchsia-700 text-white font-bold text-sm px-6 py-3 rounded-xl shadow-lg shadow-indigo-600/30 cursor-pointer border-0">
                 <Plus className="w-4 h-4 mr-1.5" />
                 <span>Submit Your Free Listing</span>

@@ -15,7 +15,11 @@ import { useEffect, useMemo } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { PlanCardSkeleton } from "./plan-card-skeleton";
 
-export function Step5ChoosePlan() {
+interface Step5ChoosePlanProps {
+  preferredTier?: string;
+}
+
+export function Step5ChoosePlan({ preferredTier }: Step5ChoosePlanProps) {
   const {
     setValue,
     control,
@@ -60,11 +64,22 @@ export function Step5ChoosePlan() {
 
     if (isCurrentValid) return;
 
-    const firstAvailable = listingPlans.find((plan) => {
-      const limit = plan.listings_limit;
-      if (typeof limit !== "number" || limit < 0) return true;
-      return (planUsage[plan.id] || 0) < limit;
-    });
+    const preferredPlan = preferredTier
+      ? listingPlans.find((plan) => {
+          if (resolvePlanTier(plan.name) !== preferredTier) return false;
+          const limit = plan.listings_limit;
+          if (typeof limit !== "number" || limit < 0) return true;
+          return (planUsage[plan.id] || 0) < limit;
+        })
+      : undefined;
+
+    const firstAvailable =
+      preferredPlan ??
+      listingPlans.find((plan) => {
+        const limit = plan.listings_limit;
+        if (typeof limit !== "number" || limit < 0) return true;
+        return (planUsage[plan.id] || 0) < limit;
+      });
 
     if (firstAvailable) {
       const tier = resolvePlanTier(firstAvailable.name) as ListingPlanTier;
@@ -73,7 +88,14 @@ export function Step5ChoosePlan() {
     } else if (selectedPlanId) {
       setValue("plan_id", "");
     }
-  }, [isLoading, listingPlans, planUsage, selectedPlanId, setValue]);
+  }, [
+    isLoading,
+    listingPlans,
+    planUsage,
+    preferredTier,
+    selectedPlanId,
+    setValue,
+  ]);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">

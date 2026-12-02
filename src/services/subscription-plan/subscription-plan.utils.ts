@@ -187,21 +187,21 @@ export function getPlanButton(nameOrTier?: string): {
     case "free":
       return {
         text: "Add Free Listing",
-        href: "/listings/create",
+        href: "/dashboard/create-listing?plan=free",
         style:
           "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 font-bold",
       };
     case "featured":
       return {
         text: "Get Featured Now",
-        href: "/listings/create",
+        href: "/dashboard/create-listing?plan=featured",
         style:
           "bg-amber-100 hover:bg-amber-200/90 text-amber-800 border border-amber-200 font-bold",
       };
     case "featured-pro":
       return {
         text: "Get Featured Pro",
-        href: "/listings/create",
+        href: "/dashboard/create-listing?plan=featured-pro",
         style:
           "bg-purple-100 hover:bg-purple-200/90 text-purple-800 border border-purple-200 font-bold",
       };
@@ -215,7 +215,7 @@ export function getPlanButton(nameOrTier?: string): {
     default:
       return {
         text: "Select Plan",
-        href: "/listings/create",
+        href: "/dashboard/create-listing",
         style: "bg-primary text-primary-foreground font-bold",
       };
   }

@@ -1,11 +1,13 @@
-import { ListingApprovalStatus, type ListingStatus } from "@/enums";
+import { ListingApprovalStatus, ListingPlanTier, ListingStatus } from "@/enums";
 import { supabase, SUPABASE_CONSTANTS } from "@/lib/supabase";
+import { isPlanExpired } from "@/lib/utils";
 import type {
   CreateListingPayload,
   ListingData,
   ListingWithRelations,
   MyListingsQueryParams,
   MyListingsResponse,
+  MyListingStatsResponse,
   PlanUsageCountMap,
   ToggleListingStatusPayload,
   UpdateListingPayload,
@@ -20,7 +22,7 @@ const LISTING_WITH_RELATIONS_SELECT = `
 `;
 
 export const listingService = {
-  // Fetch owner listings with server-side pagination, search & approval status filter
+  // Fetch owner listings with server-side pagination, search & filters
   getMyListings: async (
     userId: string,
     params?: MyListingsQueryParams
@@ -29,6 +31,7 @@ export const listingService = {
     const pageLimit = params?.pageLimit ?? 10;
     const search = params?.search?.trim();
     const approvalStatus = params?.approvalStatus;
+    const planTier = params?.planTier;
 
     const from = (page - 1) * pageLimit;
     const to = from + pageLimit - 1;
@@ -40,6 +43,10 @@ export const listingService = {
 
     if (approvalStatus && approvalStatus !== "All") {
       query = query.eq("approval_status", approvalStatus);
+    }
+
+    if (planTier && planTier !== "All") {
+      query = query.eq("plan_tier", planTier);
     }
 
     if (search) {
@@ -114,6 +121,89 @@ export const listingService = {
     }
 
     return counts;
+  },
+
+  // Aggregate user listing stats for dashboard overview & plans summary
+  getMyListingStats: async (
+    userId: string
+  ): Promise<MyListingStatsResponse> => {
+    const { data, error } = await supabase
+      .from(SUPABASE_CONSTANTS.DB_TABLES.LISTINGS)
+      .select("plan_tier, approval_status, status, plan_expires_at, rating, reviews_count")
+      .eq("user_id", userId);
+
+    if (error) throw new Error(error.message);
+
+    const rows = data || [];
+    const nowMs = Date.now();
+    const sevenDaysMs = 1000 * 60 * 60 * 24 * 7;
+
+    let approvedListings = 0;
+    let pendingListings = 0;
+    let rejectedListings = 0;
+    let activeListings = 0;
+    let featuredActiveCount = 0;
+    let freeTierCount = 0;
+    let expiredOrExpiringCount = 0;
+    let totalReviews = 0;
+    let weightedRatingSum = 0;
+
+    for (const row of rows) {
+      const isExpired = isPlanExpired(row.plan_expires_at);
+
+      if (row.plan_tier === ListingPlanTier.FREE) {
+        freeTierCount += 1;
+      }
+
+      if (row.approval_status === ListingApprovalStatus.APPROVED) {
+        approvedListings += 1;
+        if (row.status === ListingStatus.ACTIVE && !isExpired) {
+          activeListings += 1;
+        }
+        if (
+          !isExpired &&
+          (row.plan_tier === ListingPlanTier.FEATURED ||
+            row.plan_tier === ListingPlanTier.FEATURED_PRO)
+        ) {
+          featuredActiveCount += 1;
+        }
+        if (row.plan_expires_at) {
+          const expiresMs = new Date(row.plan_expires_at).getTime();
+          if (!Number.isNaN(expiresMs) && expiresMs - nowMs <= sevenDaysMs) {
+            expiredOrExpiringCount += 1;
+          }
+        }
+      } else if (row.approval_status === ListingApprovalStatus.PENDING) {
+        pendingListings += 1;
+      } else if (row.approval_status === ListingApprovalStatus.REJECTED) {
+        rejectedListings += 1;
+      }
+
+      const reviews = Number(row.reviews_count ?? 0);
+      const rating = Number(row.rating ?? 0);
+      if (reviews > 0) {
+        totalReviews += reviews;
+        weightedRatingSum += rating * reviews;
+      }
+    }
+
+    const avgRating =
+      totalReviews > 0
+        ? Number((weightedRatingSum / totalReviews).toFixed(1))
+        : 0;
+
+    return {
+      totalListings: rows.length,
+      approvedListings,
+      pendingListings,
+      rejectedListings,
+      activeListings,
+      featuredActiveCount,
+      freeTierCount,
+      expiredOrExpiringCount,
+      totalReviews,
+      avgRating,
+    };
   },
 
   // Format duplicate unique constraint errors cleanly

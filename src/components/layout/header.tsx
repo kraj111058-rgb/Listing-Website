@@ -71,7 +71,7 @@ export default function Header() {
               </span>
             </div>
             <div className="hidden sm:flex items-center gap-5 shrink-0 text-slate-200 text-xs sm:text-sm">
-              <Link href="/listings/create" className="hover:text-white font-semibold transition-colors flex items-center gap-1.5 text-indigo-300">
+              <Link href="/dashboard/create-listing" className="hover:text-white font-semibold transition-colors flex items-center gap-1.5 text-indigo-300">
                 List for Free <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               <span className="text-slate-600">|</span>
@@ -173,7 +173,6 @@ export default function Header() {
                 className="hover:text-indigo-600 transition-colors py-2 flex items-center gap-1"
               >
                 <span>Featured</span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-extrabold">Hot</span>
               </Link>
 
               <Link
@@ -189,7 +188,7 @@ export default function Header() {
               {/* Action Buttons */}
               <div className="flex items-center gap-2 sm:gap-2.5">
                 <Button
-                  onClick={() => router.push("/listings/create")}
+                  onClick={() => router.push("/dashboard/create-listing")}
                   className="hidden md:inline-flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white px-5 py-2.5 rounded-[10px] text-sm font-bold tracking-wide shadow-md shadow-indigo-500/25 hover:shadow-lg hover:shadow-indigo-500/35 transition-all active:scale-95 cursor-pointer h-auto border-0"
                 >
                   <Plus className="w-4 h-4 stroke-[3]" />
@@ -366,7 +365,7 @@ export default function Header() {
                 <Button
                   onClick={() => {
                     setMobileMenuOpen(false);
-                    router.push("/listings/create");
+                    router.push("/dashboard/create-listing");
                   }}
                   className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white py-3.5 rounded-[10px] font-bold text-base shadow-md shadow-indigo-500/25 h-auto cursor-pointer border-0"
                 >

@@ -6,6 +6,11 @@ export const metadata: Metadata = {
   description: "Add your business in 5 easy steps on IndianListingBucket.",
 };
 
-export default function CreateListingPage() {
-  return <ListingFormWizard mode="create" />;
+export default async function CreateListingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ plan?: string }>;
+}) {
+  const { plan } = await searchParams;
+  return <ListingFormWizard mode="create" initialPlanTier={plan} />;
 }

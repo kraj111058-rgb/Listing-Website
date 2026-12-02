@@ -41,3 +41,9 @@ export const GMAIL_ONLY_ERROR_MESSAGE = "Please enter a valid Gmail address."
 export function isGmailEmail(email: string): boolean {
   return GMAIL_EMAIL_REGEX.test(email.trim().toLowerCase())
 }
+
+export function isPlanExpired(planExpiresAt?: string | null): boolean {
+  if (!planExpiresAt) return false;
+  const expiresTime = new Date(planExpiresAt).getTime();
+  return !Number.isNaN(expiresTime) && expiresTime <= Date.now();
+}

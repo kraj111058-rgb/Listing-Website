@@ -44,7 +44,7 @@ export function ListingServicesProducts({
       return listing.servicesOffered.map((srv, idx) => ({
         id: `srv-${idx}`,
         name: srv,
-        description: `Direct professional offering from ${listing.name}. Connect to discuss specifications, pricing, and availability.`,
+        description: `Direct service / product from ${listing.name}. Connect to discuss specifications, pricing, and availability.`,
         category: listing.category,
         image: listing.image || "https://images.unsplash.com/photo-1497366216548-37526070297c?w=600&auto=format&fit=crop&q=80",
         popular: idx === 0,
@@ -98,12 +98,12 @@ export function ListingServicesProducts({
             <span>Services &amp; Products</span>
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 max-w-xl leading-relaxed">
-            Directly listed by <span className="font-semibold text-slate-800">{listing.name}</span>. Click inquire on any offering to request pricing, schedules, or customized quotes.
+            Directly listed by <span className="font-semibold text-slate-800">{listing.name}</span>. Click inquire on any service or product to request pricing, schedules, or customized quotes.
           </p>
         </div>
 
         <Badge variant="muted" className="px-3 py-1 rounded-full text-xs font-semibold text-slate-600 bg-slate-100 self-start sm:self-auto shrink-0">
-          {items.length} {items.length === 1 ? "Offering" : "Offerings"}
+          {items.length} {items.length === 1 ? "Service / Product" : "Services & Products"}
         </Badge>
       </div>
 
@@ -162,7 +162,7 @@ export function ListingServicesProducts({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search offerings..."
+            placeholder="Search services & products..."
             className="pl-8.5 pr-8 h-10 text-xs rounded-xl bg-slate-50 border-slate-200 focus-visible:bg-white focus-visible:border-indigo-600 font-medium w-full"
           />
           {searchQuery && (
@@ -250,9 +250,9 @@ export function ListingServicesProducts({
             <SearchX size={24} />
           </div>
           <div className="space-y-1">
-            <h4 className="text-sm font-bold text-slate-800">No offerings found</h4>
+            <h4 className="text-sm font-bold text-slate-800">No services or products found</h4>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              We couldn&apos;t find any offerings matching &quot;{searchQuery}&quot;
+              We couldn&apos;t find any services or products matching &quot;{searchQuery}&quot;
               {activeCategory !== "All" && ` under ${activeCategory}`}.
             </p>
           </div>

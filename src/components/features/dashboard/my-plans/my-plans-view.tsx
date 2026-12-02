@@ -1,61 +1,56 @@
 "use client";
 
 import { AdvertisePackages } from "@/components/features/advertise";
+import { ListingPlanTier } from "@/enums";
 import {
-  initialListingPlans,
-  type ListingPlanItem,
-} from "@/data";
-import { resolvePlanTier, useActiveSubscriptionPlans } from "@/services";
+  useCurrentUser,
+  useMyListingStats,
+  useMyListings,
+  type ListingWithRelations,
+} from "@/services";
 import { useState } from "react";
 import { ListingPlansTable } from "./listing-plans-table";
 import { MyPlansStats } from "./my-plans-stats";
 import { UpgradePlanModal } from "./upgrade-plan-modal";
 
 export function MyPlansView() {
-  const [listingPlans, setListingPlans] = useState<ListingPlanItem[]>(initialListingPlans);
-  const { data: dbPlans } = useActiveSubscriptionPlans();
+  const [page, setPage] = useState(1);
+  const pageLimit = 10;
+  const [planFilter, setPlanFilter] = useState<string>("All");
 
   // Upgrade modal state
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
-  const [selectedListingId, setSelectedListingId] = useState<string | null>(null);
-  const [selectedPlanId, setSelectedPlanId] = useState<"featured" | "featured-pro">("featured");
+  const [selectedListingId, setSelectedListingId] = useState<string | null>(
+    null
+  );
+  const [selectedPlanId, setSelectedPlanId] =
+    useState<"featured" | "featured-pro">("featured");
 
-  const handleUpgradeFromTable = (listing: ListingPlanItem) => {
-    setSelectedListingId(listing.id);
-    const targetPlan = listing.planId === "featured" ? "featured-pro" : "featured";
-    setSelectedPlanId(targetPlan);
-    setIsUpgradeModalOpen(true);
+  const { data: currentUser } = useCurrentUser();
+  const { data: stats, isLoading: isStatsLoading } = useMyListingStats(currentUser?.id ?? "");
+  const { data: listingsResponse, isLoading: isListingsLoading } =
+    useMyListings({
+      page,
+      pageLimit,
+      planTier: planFilter as ListingPlanTier | "All",
+    });
+
+  const listings = listingsResponse?.data ?? [];
+  const total = listingsResponse?.total ?? 0;
+
+  const handlePlanFilterChange = (nextPlan: string) => {
+    setPlanFilter(nextPlan);
+    setPage(1);
   };
 
-  const handleConfirmUpgrade = (listingId: string, planId: "featured" | "featured-pro") => {
-    const isPro = planId === "featured-pro";
-    const matchedPlan = dbPlans?.find(
-      (p) => resolvePlanTier(p.name) === planId
-    );
-
-    const planName = (matchedPlan ? matchedPlan.name : isPro ? "Featured Pro" : "Featured Listing") as ListingPlanItem["planName"];
-    const priceStr = matchedPlan ? `₹${matchedPlan.price}` : isPro ? "₹499" : "₹199";
-    const periodStr = matchedPlan?.period || "/ 3 months";
-
-    // Update listing in list
-    setListingPlans((prev) =>
-      prev.map((item) => {
-        if (item.id === listingId) {
-          return {
-            ...item,
-            planId,
-            planName,
-            price: priceStr,
-            period: periodStr,
-            status: "Active",
-            startDate: "Today",
-            expiryDate: "06 Feb 2027",
-            daysRemaining: 90,
-          };
-        }
-        return item;
-      })
-    );
+  const handleUpgradeFromTable = (listing: ListingWithRelations) => {
+    setSelectedListingId(listing.id);
+    const targetPlan =
+      listing.plan_tier === ListingPlanTier.FEATURED
+        ? "featured-pro"
+        : "featured";
+    setSelectedPlanId(targetPlan);
+    setIsUpgradeModalOpen(true);
   };
 
   return (
@@ -71,12 +66,22 @@ export function MyPlansView() {
       </div>
 
       {/* Top Summary Stat Cards (4 Columns) */}
-      <MyPlansStats listingPlans={listingPlans} />
+      <MyPlansStats stats={stats} isLoading={isStatsLoading} />
 
       {/* 1. Per-Listing Table */}
       <div className="bg-white rounded-2xl px-5 py-6 border border-slate-200/90 shadow-2xs">
         <ListingPlansTable
-          listingPlans={listingPlans}
+          listings={listings}
+          isLoading={isListingsLoading}
+          total={total}
+          currentPage={page}
+          pageLimit={pageLimit}
+          planFilter={planFilter}
+          onPlanFilterChange={handlePlanFilterChange}
+          onPageChange={(nextPage) => {
+            setPage(nextPage);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
           onUpgradeListing={handleUpgradeFromTable}
         />
       </div>
@@ -89,10 +94,9 @@ export function MyPlansView() {
       <UpgradePlanModal
         open={isUpgradeModalOpen}
         onOpenChange={setIsUpgradeModalOpen}
-        listings={listingPlans}
+        listings={listings}
         selectedListingId={selectedListingId}
         initialPlanId={selectedPlanId}
-        onConfirmUpgrade={handleConfirmUpgrade}
       />
     </div>
   );

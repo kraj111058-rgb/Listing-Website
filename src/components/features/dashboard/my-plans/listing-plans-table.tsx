@@ -4,42 +4,45 @@ import { DataTable } from "@/components/common/data-table";
 import { SelectWithLabel } from "@/components/common/select-with-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { ListingPlanItem } from "@/data";
-import { cn } from "@/lib/utils";
+import { ListingApprovalStatus, ListingPlanTier } from "@/enums";
+import { cn, formatDate, isPlanExpired } from "@/lib/utils";
+import type { ListingWithRelations } from "@/services";
 import { type ColumnDef } from "@tanstack/react-table";
-import {
-  Crown,
-  MapPin,
-  Rocket,
-  Sparkles
-} from "lucide-react";
+import { Building2, Crown, MapPin, Rocket, Sparkles } from "lucide-react";
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 interface ListingPlansTableProps {
-  listingPlans: ListingPlanItem[];
-  onUpgradeListing: (listing: ListingPlanItem) => void;
+  listings: ListingWithRelations[];
+  isLoading?: boolean;
+  total?: number;
+  currentPage?: number;
+  pageLimit?: number;
+  planFilter: string;
+  onPlanFilterChange: (value: string) => void;
+  onPageChange?: (page: number) => void;
+  onUpgradeListing: (listing: ListingWithRelations) => void;
 }
 
+const PLAN_FILTER_OPTIONS = [
+  { value: "All", label: "All Plans" },
+  { value: ListingPlanTier.FREE, label: "Free Tier" },
+  { value: ListingPlanTier.FEATURED, label: "Featured" },
+  { value: ListingPlanTier.FEATURED_PRO, label: "Featured Pro" },
+];
+
 export function ListingPlansTable({
-  listingPlans,
+  listings,
+  isLoading = false,
+  total,
+  currentPage = 1,
+  pageLimit = 10,
+  planFilter,
+  onPlanFilterChange,
+  onPageChange,
   onUpgradeListing,
 }: ListingPlansTableProps) {
-  const [planFilter, setPlanFilter] = useState<string>("All");
-
-  const filteredData = useMemo(() => {
-    if (planFilter === "All") return listingPlans;
-    return listingPlans.filter((item) => item.planId === planFilter);
-  }, [listingPlans, planFilter]);
-
-  const planFilterOptions = [
-    { value: "All", label: "All Listings" },
-    { value: "free", label: "Free Tier" },
-    { value: "featured", label: "Featured" },
-    { value: "featured-pro", label: "Featured Pro" },
-  ];
-
-  const columns = useMemo<ColumnDef<ListingPlanItem>[]>(
+  const columns = useMemo<ColumnDef<ListingWithRelations>[]>(
     () => [
       // 0. Serial Number
       {
@@ -47,7 +50,7 @@ export function ListingPlansTable({
         header: "No.",
         cell: ({ row }) => (
           <span className="text-xs font-semibold text-slate-500">
-            {row.index + 1}
+            {(currentPage - 1) * pageLimit + row.index + 1}
           </span>
         ),
       },
@@ -61,56 +64,63 @@ export function ListingPlansTable({
           return (
             <div className="flex items-start gap-3.5 min-w-[240px]">
               <Image
-                src={item.image}
-                alt={item.listingName}
-                width={48}
-                height={48}
-                className="w-12 h-12 rounded-lg object-cover shrink-0 border border-slate-100 shadow-2xs"
-              />
+                  src={item.logo}
+                  alt={item.name}
+                  width={48}
+                  height={48}
+                  className="w-12 h-12 rounded-lg object-cover shrink-0 border border-slate-100 shadow-2xs"
+                />
               <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">
-                    {item.category}
-                  </span>
-                </div>
+                {item.category?.name && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">
+                      {item.category.name}
+                    </span>
+                  </div>
+                )}
                 <h4 className="text-sm font-bold text-slate-900 truncate">
-                  {item.listingName}
+                  {item.name}
                 </h4>
-                <div className="flex items-center gap-1 text-xs text-slate-400 truncate max-w-xs">
-                  <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                  <span className="truncate">{item.city}</span>
-                </div>
+                {item.city?.name && (
+                  <div className="flex items-center gap-1 text-xs text-slate-400 truncate max-w-xs">
+                    <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                    <span className="truncate">{item.city.name}</span>
+                  </div>
+                )}
               </div>
             </div>
           );
         },
       },
 
-      // 2. Current Plan (Badges like my-listings table)
+      // 2. Current Plan
       {
         id: "plan",
         header: "Current Plan",
         cell: ({ row }) => {
           const item = row.original;
-          if (item.planId === "featured-pro") {
+          if (item.plan_tier === ListingPlanTier.FEATURED_PRO) {
             return (
               <Badge variant="indigo" className="gap-1 font-semibold">
                 <Rocket className="w-3 h-3 text-indigo-600" />
-                <span>Featured Pro</span>
+                <span>{item.plan?.name || "Featured Pro"}</span>
               </Badge>
             );
           }
-          if (item.planId === "featured") {
+          if (item.plan_tier === ListingPlanTier.FEATURED) {
             return (
               <Badge variant="amber" className="gap-1 font-semibold">
                 <Crown className="w-3 h-3 text-amber-600 fill-amber-400" />
-                <span>Featured</span>
+                <span>{item.plan?.name || "Featured"}</span>
               </Badge>
             );
           }
           return (
-            <Badge variant="muted" className="gap-1 font-semibold text-slate-600">
-              <span>Free</span>
+            <Badge
+              variant="muted"
+              className="gap-1 font-semibold text-slate-600"
+            >
+              <span>{item.plan?.name || "Free"}</span>
             </Badge>
           );
         },
@@ -122,14 +132,23 @@ export function ListingPlansTable({
         header: "Price & Billing",
         cell: ({ row }) => {
           const item = row.original;
-          return (
-            <div>
+          if (!item.plan) {
+            return (
               <span className="text-xs sm:text-sm font-extrabold text-slate-900">
-                {item.price}
+                {item.plan_tier === ListingPlanTier.FREE ? "₹0" : "—"}
               </span>
-              <span className="text-[11px] text-slate-500 ml-1">
-                {item.period}
+            );
+          }
+          return (
+            <div className="whitespace-nowrap">
+              <span className="text-xs sm:text-sm font-extrabold text-slate-900">
+                ₹{item.plan.price}
               </span>
+              {item.plan.period && (
+                <span className="text-[11px] text-slate-500 ml-1">
+                  {item.plan.period}
+                </span>
+              )}
             </div>
           );
         },
@@ -137,70 +156,125 @@ export function ListingPlansTable({
 
       // 4. Start Date
       {
-        accessorKey: "startDate",
+        id: "startDate",
         header: "Start Date",
-        cell: ({ row }) => (
-          <span className="text-xs text-slate-600 font-medium whitespace-nowrap">
-            {row.original.startDate}
-          </span>
-        ),
-      },
-
-      // 5. Expiry Date
-      {
-        accessorKey: "expiryDate",
-        header: "Expiry Date",
         cell: ({ row }) => {
-          const isLifetime = row.original.expiryDate === "Lifetime";
+          const item = row.original;
+          if (!item.plan_started_at) {
+            return (
+              <span className="text-xs text-slate-400 font-medium whitespace-nowrap">
+                {item.approval_status === ListingApprovalStatus.PENDING
+                  ? "Pending Approval"
+                  : "—"}
+              </span>
+            );
+          }
           return (
-            <span
-              className={`text-xs font-semibold whitespace-nowrap ${
-                isLifetime ? "text-indigo-600" : "text-slate-700"
-              }`}
-            >
-              {row.original.expiryDate}
+            <span className="text-xs text-slate-600 font-medium whitespace-nowrap">
+              {formatDate(item.plan_started_at)}
             </span>
           );
         },
       },
 
-      // 6. Validity / Days Left (Normal text)
+      // 5. Expiry Date
+      {
+        id: "expiryDate",
+        header: "Expiry Date",
+        cell: ({ row }) => {
+          const item = row.original;
+          if (!item.plan_expires_at) {
+            return (
+              <span className="text-xs font-medium text-slate-400 whitespace-nowrap">
+                —
+              </span>
+            );
+          }
+          return (
+            <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
+              {formatDate(item.plan_expires_at)}
+            </span>
+          );
+        },
+      },
+
+      // 6. Validity / Days Left
       {
         id: "validity",
         header: "Validity",
         cell: ({ row }) => {
           const item = row.original;
-          if (item.status === "Expired" || (item.daysRemaining !== null && item.daysRemaining <= 0)) {
+          if (item.approval_status === ListingApprovalStatus.PENDING) {
             return (
-              <span className="text-xs font-semibold text-rose-600">
+              <span className="text-xs font-semibold text-amber-600 whitespace-nowrap">
+                Pending Review
+              </span>
+            );
+          }
+          if (item.approval_status === ListingApprovalStatus.REJECTED) {
+            return (
+              <span className="text-xs font-semibold text-rose-600 whitespace-nowrap">
+                Rejected
+              </span>
+            );
+          }
+          if (!item.plan_expires_at) {
+            return (
+              <span className="text-xs font-medium text-slate-400 whitespace-nowrap">
+                —
+              </span>
+            );
+          }
+
+          const expiresMs = new Date(item.plan_expires_at).getTime();
+          const daysRemaining = Math.ceil(
+            (expiresMs - Date.now()) / (1000 * 60 * 60 * 24)
+          );
+
+          if (Number.isNaN(daysRemaining) || daysRemaining <= 0) {
+            return (
+              <span className="text-xs font-semibold text-rose-600 whitespace-nowrap">
                 Expired
               </span>
             );
           }
 
-          if (item.daysRemaining === null) {
+          if (daysRemaining <= 7) {
             return (
-              <span className="text-xs font-medium text-slate-600">
-                Lifetime
+              <span className="text-xs font-semibold text-amber-600 whitespace-nowrap">
+                {daysRemaining} {daysRemaining === 1 ? "Day" : "Days"} Left
               </span>
             );
           }
 
           return (
-            <span className="text-xs font-medium text-slate-700">
-              {item.daysRemaining} Days Left
+            <span className="text-xs font-medium text-slate-700 whitespace-nowrap">
+              {daysRemaining} Days Left
             </span>
           );
         },
       },
 
-      // 7. Action: Only "Upgrade Plan", disabled until expired
+      // 7. Action: "Upgrade Plan" (enabled for approved free or expired paid listings)
       {
         id: "action",
         header: "Action",
         cell: ({ row }) => {
           const item = row.original;
-          const isUpgradeDisabled = item.planId !== "free" && item.status !== "Expired";
+          const isApproved =
+            item.approval_status === ListingApprovalStatus.APPROVED;
+          const isExpired =
+            isApproved && isPlanExpired(item.plan_expires_at);
+          const isUpgradeDisabled =
+            !isApproved ||
+            (item.plan_tier !== ListingPlanTier.FREE && !isExpired);
+
+          const disabledTitle =
+            item.approval_status === ListingApprovalStatus.PENDING
+              ? "Available once your listing is approved"
+              : item.approval_status === ListingApprovalStatus.REJECTED
+              ? "Rejected listings cannot be upgraded"
+              : "Plan is active until expiration";
 
           return (
             <div className="flex items-center justify-end">
@@ -208,7 +282,7 @@ export function ListingPlansTable({
                 size="sm"
                 disabled={isUpgradeDisabled}
                 onClick={() => onUpgradeListing(item)}
-                title={isUpgradeDisabled ? "Plan is active until expiration" : "Upgrade Plan"}
+                title={isUpgradeDisabled ? disabledTitle : "Upgrade Plan"}
                 className={cn(
                   "h-8 px-3 rounded-[10px] text-xs font-semibold gap-1.5 transition-all cursor-pointer",
                   isUpgradeDisabled && "cursor-no-drop! pointer-events-auto!"
@@ -222,7 +296,7 @@ export function ListingPlansTable({
         },
       },
     ],
-    [onUpgradeListing]
+    [currentPage, pageLimit, onUpgradeListing]
   );
 
   return (
@@ -236,8 +310,8 @@ export function ListingPlansTable({
         <div className="w-full sm:w-56">
           <SelectWithLabel
             value={planFilter}
-            onValueChange={setPlanFilter}
-            options={planFilterOptions}
+            onValueChange={onPlanFilterChange}
+            options={PLAN_FILTER_OPTIONS}
             placeholder="All Plans"
             triggerClassName="h-10!"
           />
@@ -247,8 +321,17 @@ export function ListingPlansTable({
       {/* TanStack DataTable */}
       <DataTable
         columns={columns}
-        data={filteredData}
-        emptyMessage="No business listings found."
+        data={listings}
+        isLoading={isLoading}
+        total={total}
+        currentPage={currentPage}
+        pageLimit={pageLimit}
+        onPageChange={onPageChange}
+        emptyMessage={
+          planFilter !== "All"
+            ? "No listings found for the selected plan tier."
+            : "No business listings found."
+        }
         className="rounded-xl"
       />
     </div>

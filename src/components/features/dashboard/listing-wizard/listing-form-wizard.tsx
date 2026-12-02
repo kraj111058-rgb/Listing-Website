@@ -38,6 +38,7 @@ import {
 interface ListingFormWizardProps {
   mode?: "create" | "edit";
   listingId?: string;
+  initialPlanTier?: string;
 }
 
 const DEFAULT_LISTING_VALUES: ListingWizardFormValues = {
@@ -91,6 +92,7 @@ const DEFAULT_LISTING_VALUES: ListingWizardFormValues = {
 export function ListingFormWizard({
   mode = "create",
   listingId,
+  initialPlanTier,
 }: ListingFormWizardProps) {
   const router = useRouter();
   const isEdit = mode === "edit";
@@ -577,7 +579,9 @@ export function ListingFormWizard({
                 />
               )}
               {currentStep === 4 && <Step4SeoDetails />}
-              {!isEdit && currentStep === 5 && <Step5ChoosePlan />}
+              {!isEdit && currentStep === 5 && (
+                <Step5ChoosePlan preferredTier={initialPlanTier} />
+              )}
             </fieldset>
 
             {/* Stepper Footer Buttons */}

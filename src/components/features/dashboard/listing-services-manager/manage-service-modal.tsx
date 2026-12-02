@@ -1,162 +1,184 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import Image from "next/image";
-import { 
-  Briefcase, 
-  IndianRupee, 
-  Image as ImageIcon, 
-  Sparkles,
-  Tag,
-  AlertCircle
-} from "lucide-react";
-import { Modal } from "@/components/common/modal";
-import { InputWithLabel, TextareaWithLabel } from "@/components/common";
+import {
+  ImageUpload,
+  InputWithLabel,
+  Modal,
+  TextareaWithLabel,
+} from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
-import type { ListingServiceProductItem } from "@/data";
+import {
+  serviceProductFormSchema,
+  type ServiceProductFormValues,
+} from "@/schemas";
+import type { ListingServiceProductData } from "@/services/services-products";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Briefcase, Loader2, Sparkles, Tag } from "lucide-react";
+import { useEffect } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 
 interface ManageServiceModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  initialData?: ListingServiceProductItem | null;
-  onSave: (item: ListingServiceProductItem) => void;
+  editingItem?: ListingServiceProductData | null;
+  selectedFile: File | null;
+  onFileSelect: (file: File | null) => void;
   suggestedCategories?: string[];
+  isSubmitting?: boolean;
+  onSave: (data: ServiceProductFormValues, imageFile: File | null) => void;
 }
 
 export function ManageServiceModal({
   open,
   onOpenChange,
-  initialData,
-  onSave,
+  editingItem,
+  selectedFile,
+  onFileSelect,
   suggestedCategories = [],
+  isSubmitting = false,
+  onSave,
 }: ManageServiceModalProps) {
-  const isEditing = Boolean(initialData);
+  const isEditing = Boolean(editingItem);
 
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState("");
-  const [priceInput, setPriceInput] = useState("");
-  const [description, setDescription] = useState("");
-  const [image, setImage] = useState("");
-  const [popular, setPopular] = useState(false);
-  const [isActive, setIsActive] = useState(true);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const {
+    control,
+    handleSubmit,
+    reset,
+    setValue,
+    formState: { errors },
+  } = useForm<ServiceProductFormValues>({
+    resolver: zodResolver(serviceProductFormSchema),
+    defaultValues: {
+      name: "",
+      category: "",
+      price: "",
+      description: "",
+      image: "",
+      popular: false,
+      isActive: true,
+    },
+  });
 
-  // Reset or fill form when modal opens or initialData changes
+  const currentCategory = useWatch({ control, name: "category" });
+  const defaultSuggestedCategory = suggestedCategories[0] || "";
+
   useEffect(() => {
-    if (initialData) {
-      setName(initialData.name || "");
-      setCategory(initialData.category || "");
-      setPriceInput(
-        initialData.price !== undefined && initialData.price !== null
-          ? String(initialData.price)
-          : ""
-      );
-      setDescription(initialData.description || "");
-      setImage(initialData.image || "");
-      setPopular(Boolean(initialData.popular));
-      setIsActive(initialData.isActive !== false);
-    } else {
-      setName("");
-      setCategory(suggestedCategories[0] || "");
-      setPriceInput("");
-      setDescription("");
-      setImage("");
-      setPopular(false);
-      setIsActive(true);
+    if (editingItem) {
+      reset({
+        name: editingItem.name || "",
+        category: editingItem.category || "",
+        price:
+          editingItem.price !== null && editingItem.price !== undefined
+            ? String(editingItem.price)
+            : "",
+        description: editingItem.description || "",
+        image: editingItem.image || "",
+        popular: Boolean(editingItem.popular),
+        isActive: editingItem.status === "Active",
+      });
+    } else if (open) {
+      reset({
+        name: "",
+        category: defaultSuggestedCategory,
+        price: "",
+        description: "",
+        image: "",
+        popular: false,
+        isActive: true,
+      });
     }
-    setErrors({});
-  }, [initialData, open, suggestedCategories]);
+  }, [editingItem, open, reset, defaultSuggestedCategory]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    const newErrors: Record<string, string> = {};
-    if (!name.trim()) newErrors.name = "Please enter an offering name.";
-    if (!category.trim()) newErrors.category = "Please specify a category.";
-    if (!description.trim()) {
-      newErrors.description = "Please provide a brief description.";
-    } else if (description.trim().length < 5) {
-      newErrors.description = "Description should be at least 5 characters.";
+  const handleModalOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      onFileSelect(null);
     }
+    onOpenChange(nextOpen);
+  };
 
-    let parsedPrice: number | undefined = undefined;
-    if (priceInput.trim() !== "") {
-      const num = Number(priceInput.trim());
-      if (isNaN(num) || num < 0) {
-        newErrors.price = "Price must be a valid positive number.";
-      } else {
-        parsedPrice = Math.round(num);
-      }
-    }
-
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
-
-    const payload: ListingServiceProductItem = {
-      id: initialData?.id || `sp-${Date.now()}`,
-      name: name.trim(),
-      category: category.trim(),
-      description: description.trim(),
-      price: parsedPrice,
-      image: image.trim() || undefined,
-      popular,
-      isActive,
-    };
-
-    onSave(payload);
-    onOpenChange(false);
+  const onSubmit = (data: ServiceProductFormValues) => {
+    onSave(data, selectedFile);
   };
 
   return (
     <Modal
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleModalOpenChange}
       maxWidth="sm:max-w-xl"
-      headTitle={isEditing ? "Edit Service / Product" : "Add New Service / Product"}
-      headDescription={
+      title={isEditing ? "Edit Service / Product" : "Add New Service / Product"}
+      description={
         isEditing
-          ? "Update details, pricing, and category for this offering."
-          : "Add an offering to showcase on your business listing for direct customer leads."
+          ? "Update details, pricing, photo, and visibility for this service or product."
+          : "Add a service or product to showcase on your business listing."
       }
-      headerIcon={
-        <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
-          <Briefcase className="size-5" />
+      headerIcon={<Briefcase className="size-5" />}
+      asForm={true}
+      onSubmit={handleSubmit(onSubmit)}
+      footer={
+        <div className="flex items-center justify-end gap-2.5 w-full">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isSubmitting}
+            onClick={() => handleModalOpenChange(false)}
+            className="h-10 px-4 rounded-[10px] text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="h-10 px-5 rounded-[10px] bg-[#5c67f2] hover:bg-[#4f59e0] text-white text-xs font-semibold shadow-md shadow-indigo-600/20 cursor-pointer flex items-center gap-1.5 transition-all"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Saving...</span>
+              </>
+            ) : isEditing ? (
+              <span>Save Changes</span>
+            ) : (
+              <span>Add Service / Product</span>
+            )}
+          </Button>
         </div>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4.5 pt-1">
-        {/* Offering Title */}
-        <div className="space-y-1">
-          <InputWithLabel
-            label="Offering Name *"
-            placeholder="e.g. 3 BHK Luxury Villa, Deluxe Suite, Legal Advisory..."
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              if (errors.name) setErrors((prev) => ({ ...prev, name: "" }));
-            }}
-            error={errors.name}
-          />
-        </div>
+      <div className="space-y-4.5 py-1">
+        {/* Service / Product Name */}
+        <Controller
+          name="name"
+          control={control}
+          render={({ field }) => (
+            <InputWithLabel
+              label="Service / Product Name"
+              placeholder="e.g. Custom Web Application, Deluxe Suite, Legal Advisory..."
+              value={field.value}
+              onChange={field.onChange}
+              error={errors.name?.message}
+              disabled={isSubmitting}
+            />
+          )}
+        />
 
-        {/* Category with suggestions */}
+        {/* Category + Quick Suggestions */}
         <div className="space-y-2">
-          <InputWithLabel
-            label="Category *"
-            placeholder="e.g. Residential, Dining, Consultation, Suites..."
-            value={category}
-            onChange={(e) => {
-              setCategory(e.target.value);
-              if (errors.category) setErrors((prev) => ({ ...prev, category: "" }));
-            }}
-            error={errors.category}
+          <Controller
+            name="category"
+            control={control}
+            render={({ field }) => (
+              <InputWithLabel
+                label="Category"
+                placeholder="e.g. Web Development, Consultation, Packages..."
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.category?.message}
+                disabled={isSubmitting}
+              />
+            )}
           />
 
-          {/* Quick Suggestions */}
           {suggestedCategories.length > 0 && (
             <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
               <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
@@ -166,12 +188,12 @@ export function ManageServiceModal({
                 <button
                   key={cat}
                   type="button"
-                  onClick={() => {
-                    setCategory(cat);
-                    if (errors.category) setErrors((prev) => ({ ...prev, category: "" }));
-                  }}
+                  disabled={isSubmitting}
+                  onClick={() =>
+                    setValue("category", cat, { shouldValidate: true })
+                  }
                   className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border transition-all cursor-pointer ${
-                    category === cat
+                    currentCategory === cat
                       ? "bg-indigo-50 text-indigo-700 border-indigo-200"
                       : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                   }`}
@@ -183,127 +205,111 @@ export function ManageServiceModal({
           )}
         </div>
 
-        {/* Pure Number Price */}
-        <div className="space-y-1">
-          <InputWithLabel
-            label="Price (₹ INR)"
-            type="number"
-            min="0"
-            step="1"
-            placeholder="e.g. 25000 (Enter 0 for Free, or leave empty for Quote on Request)"
-            value={priceInput}
-            onChange={(e) => {
-              setPriceInput(e.target.value);
-              if (errors.price) setErrors((prev) => ({ ...prev, price: "" }));
-            }}
-            error={errors.price}
-          />
-          <p className="text-[11px] text-slate-400 pl-0.5">
-            Tip: Pure number only. Leave blank if pricing is customized / on-request.
-          </p>
-        </div>
-
-        {/* Image URL with Preview */}
-        <div className="space-y-2">
-          <InputWithLabel
-            label="Image URL"
-            type="url"
-            placeholder="https://images.unsplash.com/..."
-            value={image}
-            onChange={(e) => setImage(e.target.value)}
-          />
-
-          {image.trim() && (
-            <div className="flex items-center gap-3 p-2 bg-slate-50 rounded-xl border border-slate-200/80">
-              <div className="relative w-16 h-12 rounded-lg overflow-hidden bg-slate-200 shrink-0">
-                <Image
-                  src={image}
-                  alt="Preview"
-                  fill
-                  className="object-cover"
-                  unoptimized
-                  onError={(e) => {
-                    (e.target as HTMLElement).style.display = "none";
-                  }}
-                />
-              </div>
-              <div className="text-xs text-slate-600 truncate">
-                <span className="font-semibold text-slate-900 block truncate">Image Preview</span>
-                <span className="text-[11px] text-slate-400">Photo will appear cleanly without text overlays</span>
-              </div>
-            </div>
+        {/* Price */}
+        <Controller
+          name="price"
+          control={control}
+          render={({ field }) => (
+            <InputWithLabel
+              label="Price (₹ INR)"
+              type="text"
+              inputMode="numeric"
+              placeholder="e.g. 25000 (Enter 0 for Free)"
+              value={field.value}
+              onChange={(e) => {
+                const value = e.target.value.replace(/[^0-9]/g, "");
+                field.onChange(value);
+              }}
+              error={errors.price?.message}
+              disabled={isSubmitting}
+            />
           )}
-        </div>
+        />
+
+        {/* Service / Product Image Upload */}
+        <Controller
+          name="image"
+          control={control}
+          render={({ field }) => (
+            <ImageUpload
+              id="service-product-image"
+              label="Service / Product Image"
+              value={field.value || ""}
+              onChange={field.onChange}
+              onFileSelect={onFileSelect}
+              onBlur={field.onBlur}
+              error={errors.image?.message}
+              disabled={isSubmitting}
+              maxSizeMB={5}
+              description="SVG, PNG, JPG or WEBP (max. 5MB)."
+            />
+          )}
+        />
 
         {/* Short Description */}
-        <div className="space-y-1">
-          <TextareaWithLabel
-            label="Short Description *"
-            rows={3}
-            placeholder="Briefly describe what this offering includes (features, duration, specifications)..."
-            value={description}
-            onChange={(e) => {
-              setDescription(e.target.value);
-              if (errors.description) setErrors((prev) => ({ ...prev, description: "" }));
-            }}
-            error={errors.description}
-          />
-        </div>
+        <Controller
+          name="description"
+          control={control}
+          render={({ field }) => (
+            <TextareaWithLabel
+              label="Short Description"
+              placeholder="Briefly describe what this service or product includes (features, duration, specifications)..."
+              value={field.value}
+              onChange={field.onChange}
+              error={errors.description?.message}
+              disabled={isSubmitting}
+              className="resize-none text-xs sm:text-sm"
+            />
+          )}
+        />
 
-        {/* Status Toggle (Active / Inactive) */}
+        {/* Status Toggle */}
         <div className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/70">
           <div className="space-y-0.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-              <span className={`w-2 h-2 rounded-full ${isActive ? "bg-emerald-500" : "bg-slate-400"}`} />
-              <span>Status ({isActive ? "Active" : "Inactive"})</span>
-            </div>
-            <p className="text-[11px] text-slate-500">
+            <span className="text-xs font-bold text-slate-900 block">
+              Status
+            </span>
+            <span className="text-[11px] text-slate-500 block">
               Visible to customers on your public listing details page when active.
-            </p>
+            </span>
           </div>
-          <Switch
-            checked={isActive}
-            onCheckedChange={setIsActive}
-            className="data-[state=checked]:bg-emerald-600"
+          <Controller
+            name="isActive"
+            control={control}
+            render={({ field }) => (
+              <Switch
+                checked={field.value}
+                onCheckedChange={field.onChange}
+                disabled={isSubmitting}
+              />
+            )}
           />
         </div>
 
-        {/* Popular / Featured Offering Toggle */}
+        {/* Popular Toggle */}
         <div className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/70">
           <div className="space-y-0.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
               <Sparkles className="size-3.5 text-amber-500" />
-              <span>Mark as Popular Offering</span>
+              <span>Mark as Popular</span>
             </div>
-            <p className="text-[11px] text-slate-500">
-              Showcases a special highlight on your public listing page.
-            </p>
+            <span className="text-[11px] text-slate-500 block">
+              Showcases a special highlight badge on your listing.
+            </span>
           </div>
-          <Switch
-            checked={popular}
-            onCheckedChange={setPopular}
-            className="data-[state=checked]:bg-indigo-600"
+          <Controller
+            name="popular"
+            control={control}
+            render={({ field }) => (
+              <Switch
+                checked={field.value}
+                onCheckedChange={field.onChange}
+                disabled={isSubmitting}
+              />
+            )}
           />
         </div>
-
-        {/* Footer Actions */}
-        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            className="rounded-xl font-semibold text-xs h-10 px-4 cursor-pointer"
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            className="rounded-xl font-bold text-xs h-10 px-5 bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-500/20 cursor-pointer"
-          >
-            {isEditing ? "Save Changes" : "Add Offering"}
-          </Button>
-        </div>
-      </form>
+      </div>
     </Modal>
   );
 }

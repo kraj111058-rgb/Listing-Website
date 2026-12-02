@@ -25,7 +25,7 @@ export default function Footer() {
   const cityCol2 = activeCities.slice(cityHalf, cityHalf * 2);
 
   const quickLinks = [
-    { name: "Submit Free Listing", href: "/listings/create" },
+    { name: "Create Free Listing", href: "/dashboard/create-listing" },
     { name: "Featured Listings", href: "/featured" },
     { name: "All Categories", href: "/categories" },
     { name: "Search Businesses", href: "/listings" },
@@ -47,7 +47,7 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="bg-card-foreground text-slate-400 text-sm bor der-t border-slate-800/80">
+    <footer className="bg-card-foreground text-slate-400 text-sm border-t border-slate-800/80">
       {/* Main Footer Columns */}
       <Container className="py-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8">
@@ -258,10 +258,10 @@ export default function Footer() {
         <Container>
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
             <div>
-              <span>© {new Date().getFullYear()} IndianListingBucket. All rights reserved. 🇮🇳</span>
+              <span>© {new Date().getFullYear()} OneListy. All rights reserved. 🇮🇳</span>
             </div>
             <div className="flex items-center gap-6 text-slate-400 font-medium">
-              <Link href="/sitemap" className="hover:text-white transition-colors">Sitemap</Link>
+              <Link href="/sitemap.xml" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">Sitemap</Link>
               <Link href="/privacy" className="hover:text-white transition-colors">Privacy</Link>
               <Link href="/terms" className="hover:text-white transition-colors">Terms</Link>
             </div>

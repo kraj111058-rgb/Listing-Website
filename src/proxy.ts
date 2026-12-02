@@ -65,7 +65,7 @@ export async function proxy(request: NextRequest) {
   // Rule 1: Protected route access without session -> redirect to /login
   if (isProtectedRoute && !user) {
     const redirectUrl = new URL("/login", request.url);
-    redirectUrl.searchParams.set("redirectTo", pathname);
+    redirectUrl.searchParams.set("redirectTo", `${pathname}${request.nextUrl.search}`);
     return NextResponse.redirect(redirectUrl);
   }
 

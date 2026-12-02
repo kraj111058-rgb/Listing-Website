@@ -158,7 +158,7 @@ export function DashboardTopbar({ onOpenMobile }: DashboardTopbarProps) {
     (pathname.includes("/services-products")
       ? {
           title: "Services & Products",
-          subtitle: "Add, edit, and organize offerings showcased on your featured business listing.",
+          subtitle: "Add, edit, and organize services & products for your featured business listing.",
         }
       : pathname.startsWith("/dashboard/edit-listing") || pathname.startsWith("/edit-listing")
       ? {

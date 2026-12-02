@@ -8,3 +8,4 @@ export * from "./listing-inquiry-form.schema";
 export * from "./profile-form.schema";
 export * from "./listing-wizard-form.schema";
 export * from "./faq-form.schema";
+export * from "./service-product-form.schema";

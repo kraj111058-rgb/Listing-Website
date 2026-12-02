@@ -1,21 +1,18 @@
 "use client";
 
-import { Crown, Building2, Clock } from "lucide-react";
-import type { ListingPlanItem } from "@/data";
+import type { MyListingStatsResponse } from "@/services";
+import { Building2, Clock, Crown } from "lucide-react";
 
 interface MyPlansStatsProps {
-  listingPlans: ListingPlanItem[];
+  stats?: MyListingStatsResponse;
+  isLoading?: boolean;
 }
 
-export function MyPlansStats({ listingPlans }: MyPlansStatsProps) {
-  const totalPlans = listingPlans.length;
-  const activeFeaturedCount = listingPlans.filter(
-    (l) => (l.planId === "featured" || l.planId === "featured-pro") && l.status !== "Expired"
-  ).length;
-  const freeTierCount = listingPlans.filter((l) => l.planId === "free").length;
-  const expiredOrExpiringCount = listingPlans.filter(
-    (l) => l.status === "Expired" || (l.daysRemaining !== null && l.daysRemaining <= 7)
-  ).length;
+export function MyPlansStats({ stats, isLoading = false }: MyPlansStatsProps) {
+  const totalPlans = stats?.totalListings ?? 0;
+  const activeFeaturedCount = stats?.featuredActiveCount ?? 0;
+  const freeTierCount = stats?.freeTierCount ?? 0;
+  const expiredOrExpiringCount = stats?.expiredOrExpiringCount ?? 0;
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -30,9 +27,13 @@ export function MyPlansStats({ listingPlans }: MyPlansStatsProps) {
           </div>
         </div>
         <div className="mt-3">
-          <div className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-            {totalPlans}
-          </div>
+          {isLoading ? (
+            <div className="h-8 w-14 bg-slate-200/70 animate-pulse rounded-md" />
+          ) : (
+            <div className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
+              {totalPlans}
+            </div>
+          )}
           <p className="text-xs text-muted-foreground mt-1">
             All plans assigned across listings
           </p>
@@ -50,9 +51,13 @@ export function MyPlansStats({ listingPlans }: MyPlansStatsProps) {
           </div>
         </div>
         <div className="mt-3">
-          <div className="text-2xl sm:text-3xl font-bold text-amber-600 tracking-tight">
-            {activeFeaturedCount}
-          </div>
+          {isLoading ? (
+            <div className="h-8 w-14 bg-slate-200/70 animate-pulse rounded-md" />
+          ) : (
+            <div className="text-2xl sm:text-3xl font-bold text-amber-600 tracking-tight">
+              {activeFeaturedCount}
+            </div>
+          )}
           <p className="text-xs text-muted-foreground mt-1">
             Active Featured & Featured Pro tiers
           </p>
@@ -70,11 +75,15 @@ export function MyPlansStats({ listingPlans }: MyPlansStatsProps) {
           </div>
         </div>
         <div className="mt-3">
-          <div className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-            {freeTierCount}
-          </div>
+          {isLoading ? (
+            <div className="h-8 w-14 bg-slate-200/70 animate-pulse rounded-md" />
+          ) : (
+            <div className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
+              {freeTierCount}
+            </div>
+          )}
           <p className="text-xs text-muted-foreground mt-1">
-            Lifetime standard directory presence
+            Standard directory listings on Free plan
           </p>
         </div>
       </div>
@@ -90,9 +99,13 @@ export function MyPlansStats({ listingPlans }: MyPlansStatsProps) {
           </div>
         </div>
         <div className="mt-3">
-          <div className="text-2xl sm:text-3xl font-bold text-rose-600 tracking-tight">
-            {expiredOrExpiringCount}
-          </div>
+          {isLoading ? (
+            <div className="h-8 w-14 bg-slate-200/70 animate-pulse rounded-md" />
+          ) : (
+            <div className="text-2xl sm:text-3xl font-bold text-rose-600 tracking-tight">
+              {expiredOrExpiringCount}
+            </div>
+          )}
           <p className="text-xs text-muted-foreground mt-1">
             Renew to keep priority search benefits
           </p>

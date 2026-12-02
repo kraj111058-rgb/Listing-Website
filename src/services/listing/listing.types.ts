@@ -38,7 +38,7 @@ export interface ListingData {
   close_time?: string | null;
   closed_days: string[];
 
-  logo?: string | null;
+  logo: string;
   gallery: string[];
   whatsapp?: string | null;
   facebook?: string | null;
@@ -79,6 +79,7 @@ export interface ListingWithRelations extends ListingData {
 export interface MyListingsQueryParams extends PaginationParams {
   search?: string;
   approvalStatus?: ListingApprovalStatus | "All";
+  planTier?: ListingPlanTier | "All";
 }
 
 export type MyListingsResponse = PaginatedResponse<ListingWithRelations>;
@@ -110,3 +111,16 @@ export interface ToggleListingStatusPayload {
 }
 
 export type PlanUsageCountMap = Record<string, number>;
+
+export interface MyListingStatsResponse {
+  totalListings: number;
+  approvedListings: number;
+  pendingListings: number;
+  rejectedListings: number;
+  activeListings: number;
+  totalReviews: number;
+  avgRating: number;
+  freeTierCount: number;
+  featuredActiveCount: number;
+  expiredOrExpiringCount: number;
+}
