@@ -1,4 +1,7 @@
-import type { MyListingsQueryParams } from "./listing.types";
+import type {
+  MyListingsQueryParams,
+  PublicListingsQueryParams,
+} from "./listing.types";
 
 export const LISTING_QUERY_KEYS = {
   all: ["listings"] as const,
@@ -10,4 +13,10 @@ export const LISTING_QUERY_KEYS = {
     [...LISTING_QUERY_KEYS.all, "my-plan-usage", userId] as const,
   myListingStats: (userId?: string) =>
     [...LISTING_QUERY_KEYS.all, "my-stats", userId] as const,
+  publicListings: (params?: PublicListingsQueryParams) =>
+    [...LISTING_QUERY_KEYS.all, "public-listings", params] as const,
+  publicListingDetail: (slug: string) =>
+    [...LISTING_QUERY_KEYS.all, "public-detail", slug] as const,
+  similarPublicListings: (listingId?: string, categoryId?: string | null) =>
+    [...LISTING_QUERY_KEYS.all, "similar-public", listingId, categoryId] as const,
 } as const;

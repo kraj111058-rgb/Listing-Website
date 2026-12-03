@@ -1,25 +1,47 @@
-import Link from "next/link";
-import { Building2, ArrowRight } from "lucide-react";
+"use client";
+
 import { ListingCard } from "@/components/common";
-import { allListings, type ListingItem } from "@/data";
+import {
+  useSimilarPublicListings,
+  type ListingWithRelations,
+} from "@/services/listing";
+import { ArrowRight, Building2 } from "lucide-react";
+import Link from "next/link";
 
 interface ListingSimilarBusinessesProps {
-  currentListing: ListingItem;
+  currentListing: ListingWithRelations;
 }
 
 export function ListingSimilarBusinesses({
   currentListing,
 }: ListingSimilarBusinessesProps) {
-  // Find similar listings in the same category first, followed by other listings
-  const sameCategory = allListings.filter(
-    (l) => l.slug !== currentListing.slug && l.categorySlug === currentListing.categorySlug
+  const { data: similar = [], isLoading } = useSimilarPublicListings(
+    currentListing.id,
+    currentListing.category_id,
+    4
   );
-  const otherListings = allListings.filter(
-    (l) => l.slug !== currentListing.slug && l.categorySlug !== currentListing.categorySlug
-  );
-  const similar = [...sameCategory, ...otherListings].slice(0, 4);
+
+  if (isLoading) {
+    return (
+      <section className="space-y-6">
+        <div className="h-8 w-56 bg-slate-200/70 animate-pulse rounded-lg" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {[1, 2, 3, 4].map((idx) => (
+            <div
+              key={idx}
+              className="bg-white rounded-xl border border-slate-200 overflow-hidden h-80 animate-pulse"
+            />
+          ))}
+        </div>
+      </section>
+    );
+  }
 
   if (similar.length === 0) return null;
+
+  const categoryName = currentListing.category?.name || "this category";
+  const categorySlug = currentListing.category?.slug;
+  const cityName = currentListing.city?.name;
 
   return (
     <section className="space-y-6">
@@ -30,15 +52,18 @@ export function ListingSimilarBusinesses({
             <span>Similar Businesses</span>
           </h2>
           <p className="text-sm text-slate-500 mt-1">
-            Discover other popular and verified businesses in {currentListing.city || "this category"}
+            Discover other popular and verified businesses in{" "}
+            {cityName || categoryName}
           </p>
         </div>
 
         <Link
-          href={`/listings?category=${currentListing.categorySlug}`}
+          href={
+            categorySlug ? `/listings?category=${categorySlug}` : "/listings"
+          }
           className="inline-flex items-center gap-1.5 text-indigo-600 hover:text-indigo-700 font-bold text-sm hover:underline transition-colors w-fit"
         >
-          <span>View All in {currentListing.category}</span>
+          <span>View All in {categoryName}</span>
           <ArrowRight size={16} />
         </Link>
       </div>

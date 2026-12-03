@@ -16,10 +16,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { listingInquiryFormSchema, type ListingInquiryFormValues } from "@/schemas";
-import { saveCustomerInquiry, type ListingItem } from "@/data";
+import { saveCustomerInquiry } from "@/data";
+import type { ListingWithRelations } from "@/services/listing";
+import type { ListingServiceProductData } from "@/services/services-products";
 
 interface ListingInquiryModalProps {
-  listing: ListingItem;
+  listing: ListingWithRelations;
+  services?: ListingServiceProductData[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   selectedService?: string;
@@ -27,11 +30,15 @@ interface ListingInquiryModalProps {
 
 export function ListingInquiryModal({
   listing,
+  services = [],
   open,
   onOpenChange,
   selectedService,
 }: ListingInquiryModalProps) {
-  const activeService = selectedService || listing.servicesOffered?.[0] || "General Product / Service Consultation";
+  const activeService =
+    selectedService ||
+    services[0]?.name ||
+    "General Product / Service Consultation";
 
   const {
     control,
@@ -62,14 +69,17 @@ export function ListingInquiryModal({
     onOpenChange(false);
   };
 
+  const categoryName = listing.category?.name || "Business";
+  const cityName = listing.city?.name || "";
+
   const onSubmit = async (data: ListingInquiryFormValues) => {
     // Brief submission delay for UX
     await new Promise((resolve) => setTimeout(resolve, 350));
     saveCustomerInquiry({
       listingId: listing.id,
       listingName: listing.name,
-      listingCategory: listing.category,
-      listingCity: listing.city,
+      listingCategory: categoryName,
+      listingCity: cityName,
       fullName: data.fullName,
       phone: data.phone,
       email: data.email,
@@ -143,7 +153,7 @@ export function ListingInquiryModal({
                 {listing.name}
               </p>
               <p className="text-[10px] sm:text-[11px] text-slate-500 truncate">
-                {listing.category} • {listing.city}
+                {[categoryName, cityName].filter(Boolean).join(" • ")}
               </p>
             </div>
           </div>
@@ -277,7 +287,6 @@ export function ListingInquiryModal({
             <TextareaWithLabel
               id="inquiry-message"
               label="Inquiry / Requirement Details"
-              rows={3}
               placeholder="Share specific details about what you need (e.g. batch timings, expected start date, quantity, questions)..."
               error={errors.message?.message}
               disabled={isSubmitting}

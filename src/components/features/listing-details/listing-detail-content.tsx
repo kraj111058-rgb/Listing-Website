@@ -5,7 +5,11 @@ import Link from "next/link";
 import { Container, AppBreadcrumb } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { getListingBySlug } from "@/data";
+import {
+  useIncrementListingViews,
+  type ListingWithRelations,
+} from "@/services/listing";
+import { usePublicListingServices } from "@/services/services-products";
 import { ListingDetailHeader } from "./listing-detail-header";
 import { ListingContactCards } from "./listing-contact-cards";
 import { ListingQuickInfo } from "./listing-quick-info";
@@ -24,13 +28,20 @@ import { ArrowLeft, SearchX, Store, Briefcase } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ListingDetailContentProps {
-  slug: string;
+  listing: ListingWithRelations | null;
 }
 
-export function ListingDetailContent({ slug }: ListingDetailContentProps) {
+const VIEW_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+export function ListingDetailContent({ listing }: ListingDetailContentProps) {
   const [activeTab, setActiveTab] = useState<string>("overview");
   const [isInquiryOpen, setIsInquiryOpen] = useState(false);
   const [selectedService, setSelectedService] = useState<string>("");
+  const [currentViews, setCurrentViews] = useState<number>(listing?.views ?? 0);
+
+  const { data: services = [], isLoading: isServicesLoading } =
+    usePublicListingServices(listing?.id);
+  const { mutate: incrementViews } = useIncrementListingViews();
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.location.hash === "#services") {
@@ -38,12 +49,33 @@ export function ListingDetailContent({ slug }: ListingDetailContentProps) {
     }
   }, []);
 
+  useEffect(() => {
+    if (listing?.views !== undefined) {
+      setCurrentViews(listing.views);
+    }
+  }, [listing?.views]);
+
+  // Track unique public listing view (24-hour cooldown)
+  useEffect(() => {
+    if (!listing?.id || typeof window === "undefined") return;
+
+    const storageKey = `viewed_listing_${listing.id}`;
+    const lastViewed = localStorage.getItem(storageKey);
+
+    if (!lastViewed || Date.now() - Number(lastViewed) > VIEW_COOLDOWN_MS) {
+      localStorage.setItem(storageKey, Date.now().toString());
+      incrementViews(listing.id, {
+        onSuccess: () => {
+          setCurrentViews((prev) => prev + 1);
+        },
+      });
+    }
+  }, [listing?.id, incrementViews]);
+
   const handleOpenInquiry = (serviceName?: string) => {
     setSelectedService(serviceName || "");
     setIsInquiryOpen(true);
   };
-  const decodedSlug = decodeURIComponent(slug).toLowerCase().trim().replace(/\s+/g, "-");
-  const listing = getListingBySlug(slug) || getListingBySlug(decodedSlug);
 
   if (!listing) {
     return (
@@ -53,13 +85,16 @@ export function ListingDetailContent({ slug }: ListingDetailContentProps) {
             <div className="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
               <SearchX size={32} />
             </div>
-            <h2 className="text-2xl font-bold text-slate-900">Listing Not Found</h2>
+            <h2 className="text-2xl font-bold text-slate-900">
+              Listing Not Found
+            </h2>
             <p className="text-sm text-slate-500 leading-relaxed">
-              We couldn&apos;t find the listing you were looking for. It may have been removed or the URL might be incorrect.
+              We couldn&apos;t find the listing you were looking for. It may have
+              been removed, expired, or the URL might be incorrect.
             </p>
             <div className="pt-2">
               <Link href="/listings">
-                <Button className="rounded-xl px-5 h-11 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">
+                <Button className="rounded-xl px-5 h-11 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm cursor-pointer">
                   <ArrowLeft size={16} className="mr-2" />
                   <span>Back to Listings</span>
                 </Button>
@@ -71,15 +106,16 @@ export function ListingDetailContent({ slug }: ListingDetailContentProps) {
     );
   }
 
-  const offeringsCount =
-    (listing.servicesAndProducts && listing.servicesAndProducts.length > 0)
-      ? listing.servicesAndProducts.length
-      : listing.servicesOffered?.length || 0;
+  const servicesCount = services.length;
+  const categoryName = listing.category?.name || "Business";
+  const categorySlug = listing.category?.slug;
 
   const breadcrumbs = [
     { label: "Home", href: "/" },
     { label: "Listings", href: "/listings" },
-    { label: listing.category, href: `/listings?category=${listing.categorySlug}` },
+    ...(categorySlug
+      ? [{ label: categoryName, href: `/listings?category=${categorySlug}` }]
+      : []),
     { label: listing.name },
   ];
 
@@ -100,7 +136,7 @@ export function ListingDetailContent({ slug }: ListingDetailContentProps) {
             {/* 1. Header Card (Stays prominent at top of business details) */}
             <ListingDetailHeader listing={listing} />
 
-            {/* 2. Navigation Tabs (Tab 1: Overview, Tab 2: Services & Products) */}
+            {/* 2. Navigation Tabs */}
             <Tabs
               value={activeTab}
               onValueChange={(val) => setActiveTab(val as string)}
@@ -118,7 +154,14 @@ export function ListingDetailContent({ slug }: ListingDetailContentProps) {
                         : "text-slate-600 hover:text-slate-900 hover:bg-white/60 border-transparent"
                     )}
                   >
-                    <Store size={17} className={activeTab === "overview" ? "text-indigo-600" : "text-slate-500"} />
+                    <Store
+                      size={17}
+                      className={
+                        activeTab === "overview"
+                          ? "text-indigo-600"
+                          : "text-slate-500"
+                      }
+                    />
                     <span>Overview</span>
                   </TabsTrigger>
 
@@ -131,9 +174,16 @@ export function ListingDetailContent({ slug }: ListingDetailContentProps) {
                         : "text-slate-600 hover:text-slate-900 hover:bg-white/60 border-transparent"
                     )}
                   >
-                    <Briefcase size={17} className={activeTab === "services" ? "text-indigo-600" : "text-slate-500"} />
+                    <Briefcase
+                      size={17}
+                      className={
+                        activeTab === "services"
+                          ? "text-indigo-600"
+                          : "text-slate-500"
+                      }
+                    />
                     <span>Services &amp; Products</span>
-                    {offeringsCount > 0 && (
+                    {servicesCount > 0 && (
                       <span
                         className={cn(
                           "px-2 py-0.5 rounded-full text-xs font-bold transition-colors ml-0.5",
@@ -142,7 +192,7 @@ export function ListingDetailContent({ slug }: ListingDetailContentProps) {
                             : "bg-slate-200/80 text-slate-600"
                         )}
                       >
-                        {offeringsCount}
+                        {servicesCount}
                       </span>
                     )}
                   </TabsTrigger>
@@ -151,50 +201,40 @@ export function ListingDetailContent({ slug }: ListingDetailContentProps) {
 
               {/* TAB 1: Overview & General Details */}
               <TabsContent value="overview" className="space-y-6 mt-0">
-                {/* Contact Cards & Social Links */}
                 <ListingContactCards listing={listing} />
-
-                {/* Quick Info (Established, Employees, Listed Date) */}
                 <ListingQuickInfo listing={listing} />
-
-                {/* About the Business Description */}
                 <ListingAbout listing={listing} />
-
-                {/* Photo Gallery */}
                 <ListingGallery listing={listing} />
-
-                {/* Location & Interactive Google Map */}
                 <ListingLocationMap listing={listing} />
-
-                {/* Business Hours */}
                 <ListingBusinessHours listing={listing} />
-
-                {/* Customer Reviews */}
                 <ListingReviews listing={listing} />
-
-                {/* Frequently Asked Questions */}
                 <ListingFAQs listing={listing} />
-
-                {/* Tags & Keywords */}
                 <ListingTags listing={listing} />
               </TabsContent>
 
               {/* TAB 2: Services & Products */}
               <TabsContent value="services" className="space-y-6 mt-0">
-                <ListingServicesProducts 
-                  listing={listing} 
-                  onInquire={handleOpenInquiry} 
-                />
+                {(isServicesLoading || servicesCount > 0) && (
+                  <ListingServicesProducts
+                    listingName={listing.name}
+                    items={services}
+                    isLoading={isServicesLoading}
+                    onInquire={handleOpenInquiry}
+                  />
+                )}
 
-                {offeringsCount === 0 && (
+                {!isServicesLoading && servicesCount === 0 && (
                   <div className="bg-white rounded-3xl p-10 sm:p-12 border border-slate-200/80 shadow-[0_4px_24px_rgba(0,0,0,0.04)] text-center space-y-4">
                     <div className="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
                       <Briefcase size={28} />
                     </div>
                     <div className="space-y-1">
-                      <h3 className="text-xl font-bold text-slate-900">No Direct Catalog Items Listed</h3>
+                      <h3 className="text-xl font-bold text-slate-900">
+                        No Direct Catalog Items Listed
+                      </h3>
                       <p className="text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
-                        {listing.name} has not published individual product or service items yet.
+                        {listing.name} has not published individual service or
+                        product items yet.
                       </p>
                     </div>
                   </div>
@@ -203,13 +243,16 @@ export function ListingDetailContent({ slug }: ListingDetailContentProps) {
             </Tabs>
           </main>
 
-          {/* Right Sidebar Column (approx. 30% width on desktop) */}
+          {/* Right Sidebar Column */}
           <div className="w-full lg:w-[30%] lg:sticky lg:top-24">
-            <ListingDetailSidebar listing={listing} onOpenInquiry={() => handleOpenInquiry()} />
+            <ListingDetailSidebar
+              listing={listing}
+              onOpenInquiry={() => handleOpenInquiry()}
+            />
           </div>
         </div>
 
-        {/* Similar Businesses - Full Width */}
+        {/* Similar Businesses */}
         <div className="mt-12 sm:mt-16 pt-10 sm:pt-12 border-t border-slate-200/80">
           <ListingSimilarBusinesses currentListing={listing} />
         </div>
@@ -218,6 +261,7 @@ export function ListingDetailContent({ slug }: ListingDetailContentProps) {
       {/* Customer Inquiry Modal */}
       <ListingInquiryModal
         listing={listing}
+        services={services}
         open={isInquiryOpen}
         onOpenChange={setIsInquiryOpen}
         selectedService={selectedService}

@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import type { ListingItem } from "@/data";
+import type { ListingWithRelations } from "@/services/listing";
 import {
   ChevronLeft,
   ChevronRight,
@@ -13,17 +13,12 @@ import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 
 interface ListingGalleryProps {
-  listing: ListingItem;
+  listing: ListingWithRelations;
 }
 
 export function ListingGallery({ listing }: ListingGalleryProps) {
-  // Combine main image and gallery images without duplicates
-  const images = Array.from(
-    new Set([
-      listing.image,
-      ...(listing.gallery || []),
-    ].filter(Boolean))
-  );
+  // Combine main logo/cover and gallery images without duplicates
+  const images = listing.gallery;
 
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { blogService } from "@/services/blog";
 import { BlogDetailView } from "@/components/features/blog-details";
 
-interface BlogPostPageProps {
+interface   BlogPostPageProps {
   params: Promise<{
     slug: string;
   }>;

@@ -1,12 +1,14 @@
-import type { ListingItem } from "@/data";
+import type { ListingWithRelations } from "@/services/listing";
 
 interface ListingAboutProps {
-  listing: ListingItem;
+  listing: ListingWithRelations;
 }
 
 export function ListingAbout({ listing }: ListingAboutProps) {
-  // Split description by double newlines into clean paragraphs
-  const paragraphs = (listing.description || "").split("\n\n").filter(Boolean);
+  const description = listing.full_description || listing.short_description || "";
+  const paragraphs = description.split(/\n{2,}/).filter(Boolean);
+
+  if (paragraphs.length === 0) return null;
 
   return (
     <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-[0_4px_24px_rgba(0,0,0,0.04)] space-y-4">
@@ -16,7 +18,7 @@ export function ListingAbout({ listing }: ListingAboutProps) {
 
       <div className="text-sm sm:text-[15px] text-slate-600 leading-relaxed space-y-4 font-normal">
         {paragraphs.map((p, idx) => (
-          <p key={idx} className="leading-relaxed">
+          <p key={idx} className="leading-relaxed whitespace-pre-line">
             {p}
           </p>
         ))}

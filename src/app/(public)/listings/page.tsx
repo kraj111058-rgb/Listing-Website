@@ -3,17 +3,34 @@ import { Suspense } from "react";
 import { ListingsContent } from "@/components/features/listings";
 
 export const metadata: Metadata = {
-  title: "Business Listings in India — Free Local Business Directory | IndianListingBucket",
+  title: "Business Listings in India — Free Local Business Directory | OneListy",
   description:
-    "Browse verified business listings in India. Find top restaurants, doctors, IT services, real estate, hotels, and local businesses across 500+ Indian cities with reviews and contact details.",
+    "Browse verified business listings in India. Find top restaurants, doctors, IT services, real estate, hotels, and local businesses across Indian cities with direct contact details.",
   keywords: [
     "business listing india",
     "business listing website",
     "local business listing india",
     "free business listing",
-    "free business listing sites in india",
     "indian business directory",
+    "OneListy",
   ],
+  alternates: {
+    canonical: "/listings",
+  },
+  openGraph: {
+    title: "Business Listings in India — Free Local Business Directory | OneListy",
+    description:
+      "Browse verified business listings in India. Find top restaurants, doctors, IT services, real estate, hotels, and local businesses across Indian cities with direct contact details.",
+    type: "website",
+    url: "/listings",
+    siteName: "OneListy",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Business Listings in India — Free Local Business Directory | OneListy",
+    description:
+      "Browse verified business listings in India. Find top restaurants, doctors, IT services, real estate, hotels, and local businesses across Indian cities with direct contact details.",
+  },
 };
 
 export default function ListingsPage() {

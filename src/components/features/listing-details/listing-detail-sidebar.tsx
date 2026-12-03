@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { Share2, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { ListingItem } from "@/data";
+import type { ListingWithRelations } from "@/services/listing";
 
 interface ListingDetailSidebarProps {
-  listing: ListingItem;
+  listing: ListingWithRelations;
   onOpenInquiry?: () => void;
 }
 
@@ -18,7 +18,7 @@ export function ListingDetailSidebar({ listing }: ListingDetailSidebarProps) {
       try {
         await navigator.share({
           title: listing.name,
-          text: `Check out ${listing.name} on IndianListingBucket!`,
+          text: `Check out ${listing.name} on OneListy!`,
           url: window.location.href,
         });
         return;
@@ -35,8 +35,7 @@ export function ListingDetailSidebar({ listing }: ListingDetailSidebarProps) {
 
   return (
     <aside className="w-full space-y-6">
-
-      {/* 2. Share Listing Card */}
+      {/* Share Listing Card */}
       <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-[0_4px_24px_rgba(0,0,0,0.04)] space-y-4">
         <h3 className="font-bold text-lg text-slate-900 tracking-tight">
           Share Listing
@@ -65,5 +64,3 @@ export function ListingDetailSidebar({ listing }: ListingDetailSidebarProps) {
     </aside>
   );
 }
-
-

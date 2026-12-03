@@ -1,4 +1,10 @@
-import { ListingApprovalStatus, ListingPlanTier, ListingStatus } from "@/enums";
+import {
+  CategoryStatus,
+  ListingApprovalStatus,
+  ListingPlanTier,
+  ListingStatus,
+  LocationStatus,
+} from "@/enums";
 import { supabase, SUPABASE_CONSTANTS } from "@/lib/supabase";
 import { isPlanExpired } from "@/lib/utils";
 import type {
@@ -9,6 +15,8 @@ import type {
   MyListingsResponse,
   MyListingStatsResponse,
   PlanUsageCountMap,
+  PublicListingsQueryParams,
+  PublicListingsResponse,
   ToggleListingStatusPayload,
   UpdateListingPayload,
 } from "./listing.types";
@@ -282,6 +290,285 @@ export const listingService = {
       .from(SUPABASE_CONSTANTS.DB_TABLES.LISTINGS)
       .delete()
       .eq("id", id);
+
+    if (error) throw new Error(error.message);
+  },
+
+  // Fetch public live listings (Approved + Active + Non-Expired) with filters, sorting & pagination
+  getPublicListings: async (
+    params?: PublicListingsQueryParams
+  ): Promise<PublicListingsResponse> => {
+    const page = params?.page ?? 1;
+    const pageLimit = params?.pageLimit ?? 9;
+    const search = params?.search?.trim();
+    const categorySlug = params?.categorySlug?.trim();
+    const cityFilter = params?.city?.trim();
+    const minRating = params?.minRating ?? 0;
+    const featuredOnly = Boolean(params?.featuredOnly);
+    const sortBy = params?.sortBy ?? "newest";
+
+    const emptyResponse: PublicListingsResponse = {
+      data: [],
+      total: 0,
+      page,
+      pageLimit,
+      totalPages: 0,
+    };
+
+    let resolvedCategoryId: string | null = null;
+    if (categorySlug) {
+      const { data: catData, error: catError } = await supabase
+        .from(SUPABASE_CONSTANTS.DB_TABLES.CATEGORIES)
+        .select("id")
+        .eq("slug", categorySlug)
+        .eq("status", CategoryStatus.ACTIVE)
+        .maybeSingle();
+
+      if (catError) throw new Error(catError.message);
+      if (!catData) return emptyResponse;
+      resolvedCategoryId = catData.id;
+    }
+
+    let resolvedCityIds: string[] | null = null;
+    if (cityFilter) {
+      const cleanCity = cityFilter.replace(/[,()]/g, "").trim();
+      if (cleanCity) {
+        const { data: cityRows, error: cityError } = await supabase
+          .from(SUPABASE_CONSTANTS.DB_TABLES.CITIES)
+          .select("id")
+          .eq("status", LocationStatus.ACTIVE)
+          .or(`slug.eq.${cleanCity.toLowerCase()},name.ilike.%${cleanCity}%`);
+
+        if (cityError) throw new Error(cityError.message);
+        if (!cityRows || cityRows.length === 0) return emptyResponse;
+        resolvedCityIds = cityRows.map((c) => c.id);
+      }
+    }
+
+    const from = (page - 1) * pageLimit;
+    const to = from + pageLimit - 1;
+
+    let query = supabase
+      .from(SUPABASE_CONSTANTS.DB_TABLES.LISTINGS)
+      .select(LISTING_WITH_RELATIONS_SELECT, { count: "exact" })
+      .eq("approval_status", ListingApprovalStatus.APPROVED)
+      .eq("status", ListingStatus.ACTIVE)
+      .gt("plan_expires_at", new Date().toISOString());
+
+    if (resolvedCategoryId) {
+      query = query.eq("category_id", resolvedCategoryId);
+    }
+
+    if (resolvedCityIds && resolvedCityIds.length > 0) {
+      query = query.in("city_id", resolvedCityIds);
+    }
+
+    if (minRating > 0) {
+      query = query.gte("rating", minRating);
+    }
+
+    if (featuredOnly) {
+      query = query.in("plan_tier", [
+        ListingPlanTier.FEATURED,
+        ListingPlanTier.FEATURED_PRO,
+      ]);
+    }
+
+    if (search) {
+      const cleanSearch = search.replace(/[,()]/g, "").trim();
+      if (cleanSearch) {
+        const searchLower = cleanSearch.toLowerCase();
+        const nowIso = new Date().toISOString();
+
+        const [
+          { data: matchedCategories, error: catSearchError },
+          { data: matchedServices, error: serviceSearchError },
+          { data: tagRows, error: tagSearchError },
+        ] = await Promise.all([
+          supabase
+            .from(SUPABASE_CONSTANTS.DB_TABLES.CATEGORIES)
+            .select("id")
+            .eq("status", CategoryStatus.ACTIVE)
+            .ilike("name", `%${cleanSearch}%`),
+          supabase
+            .from(SUPABASE_CONSTANTS.DB_TABLES.LISTING_SERVICES_PRODUCTS)
+            .select("listing_id")
+            .eq("status", ListingStatus.ACTIVE)
+            .or(
+              `name.ilike.%${cleanSearch}%,category.ilike.%${cleanSearch}%,description.ilike.%${cleanSearch}%`
+            ),
+          supabase
+            .from(SUPABASE_CONSTANTS.DB_TABLES.LISTINGS)
+            .select("id, tags")
+            .eq("approval_status", ListingApprovalStatus.APPROVED)
+            .eq("status", ListingStatus.ACTIVE)
+            .gt("plan_expires_at", nowIso),
+        ]);
+
+        if (catSearchError) throw new Error(catSearchError.message);
+        if (serviceSearchError) throw new Error(serviceSearchError.message);
+        if (tagSearchError) throw new Error(tagSearchError.message);
+
+        const matchedCategoryIds = (matchedCategories ?? []).map((c) => c.id);
+        const matchedListingIds = new Set<string>();
+
+        for (const service of matchedServices ?? []) {
+          if (service.listing_id) matchedListingIds.add(service.listing_id);
+        }
+
+        for (const row of tagRows ?? []) {
+          const tags = Array.isArray(row.tags) ? row.tags : [];
+          if (
+            tags.some(
+              (tag) =>
+                typeof tag === "string" &&
+                tag.toLowerCase().includes(searchLower)
+            )
+          ) {
+            matchedListingIds.add(row.id);
+          }
+        }
+
+        const orFilters = [
+          `name.ilike.%${cleanSearch}%`,
+          `short_description.ilike.%${cleanSearch}%`,
+          `full_description.ilike.%${cleanSearch}%`,
+          `address.ilike.%${cleanSearch}%`,
+          `meta_keywords.ilike.%${cleanSearch}%`,
+        ];
+
+        if (matchedCategoryIds.length > 0) {
+          orFilters.push(`category_id.in.(${matchedCategoryIds.join(",")})`);
+        }
+
+        if (matchedListingIds.size > 0) {
+          orFilters.push(
+            `id.in.(${Array.from(matchedListingIds).join(",")})`
+          );
+        }
+
+        query = query.or(orFilters.join(","));
+      }
+    }
+
+    switch (sortBy) {
+      case "rating":
+        query = query
+          .order("rating", { ascending: false })
+          .order("reviews_count", { ascending: false })
+          .order("created_at", { ascending: false });
+        break;
+      case "reviews":
+        query = query
+          .order("reviews_count", { ascending: false })
+          .order("rating", { ascending: false })
+          .order("created_at", { ascending: false });
+        break;
+      case "views":
+        query = query
+          .order("views", { ascending: false })
+          .order("created_at", { ascending: false });
+        break;
+      case "newest":
+      default:
+        query = query.order("created_at", { ascending: false });
+        break;
+    }
+
+    const { data, count, error } = await query.range(from, to);
+
+    if (error) throw new Error(error.message);
+
+    const total = count ?? 0;
+    const totalPages = Math.ceil(total / pageLimit);
+
+    return {
+      data: (data as ListingWithRelations[]) ?? [],
+      total,
+      page,
+      pageLimit,
+      totalPages,
+    };
+  },
+
+  // Fetch single live public listing by slug
+  getPublicListingBySlug: async (
+    slug: string
+  ): Promise<ListingWithRelations | null> => {
+    const normalizedSlug = decodeURIComponent(slug)
+      .toLowerCase()
+      .trim()
+      .replace(/\s+/g, "-");
+
+    if (!normalizedSlug) return null;
+
+    const { data, error } = await supabase
+      .from(SUPABASE_CONSTANTS.DB_TABLES.LISTINGS)
+      .select(LISTING_WITH_RELATIONS_SELECT)
+      .eq("approval_status", ListingApprovalStatus.APPROVED)
+      .eq("status", ListingStatus.ACTIVE)
+      .gt("plan_expires_at", new Date().toISOString())
+      .eq("slug", normalizedSlug)
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    return (data as ListingWithRelations | null) ?? null;
+  },
+
+  // Fetch similar live listings (prioritizing same category, filling up to limit)
+  getSimilarPublicListings: async (
+    listingId: string,
+    categoryId?: string | null,
+    limit = 4
+  ): Promise<ListingWithRelations[]> => {
+    const nowIso = new Date().toISOString();
+    let sameCategory: ListingWithRelations[] = [];
+
+    if (categoryId) {
+      const { data: sameData, error: sameError } = await supabase
+        .from(SUPABASE_CONSTANTS.DB_TABLES.LISTINGS)
+        .select(LISTING_WITH_RELATIONS_SELECT)
+        .eq("approval_status", ListingApprovalStatus.APPROVED)
+        .eq("status", ListingStatus.ACTIVE)
+        .gt("plan_expires_at", nowIso)
+        .eq("category_id", categoryId)
+        .neq("id", listingId)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+      if (sameError) throw new Error(sameError.message);
+      sameCategory = (sameData as ListingWithRelations[]) ?? [];
+    }
+
+    if (sameCategory.length >= limit) {
+      return sameCategory.slice(0, limit);
+    }
+
+    const { data: fallbackData, error: fallbackError } = await supabase
+      .from(SUPABASE_CONSTANTS.DB_TABLES.LISTINGS)
+      .select(LISTING_WITH_RELATIONS_SELECT)
+      .eq("approval_status", ListingApprovalStatus.APPROVED)
+      .eq("status", ListingStatus.ACTIVE)
+      .gt("plan_expires_at", nowIso)
+      .neq("id", listingId)
+      .order("created_at", { ascending: false })
+      .limit(limit + sameCategory.length);
+
+    if (fallbackError) throw new Error(fallbackError.message);
+
+    const seenIds = new Set(sameCategory.map((item) => item.id));
+    const extras = ((fallbackData as ListingWithRelations[]) ?? []).filter(
+      (item) => !seenIds.has(item.id)
+    );
+
+    return [...sameCategory, ...extras].slice(0, limit);
+  },
+
+  // Increment public listing views via SECURITY DEFINER RPC
+  incrementViews: async (listingId: string): Promise<void> => {
+    const { error } = await supabase.rpc("increment_listing_views", {
+      p_listing_id: listingId,
+    });
 
     if (error) throw new Error(error.message);
   },

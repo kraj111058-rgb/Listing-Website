@@ -1,12 +1,17 @@
 "use client";
 
 import { SearchX, ArrowUpDown } from "lucide-react";
-import { ListingCard, AppPagination, SelectWithLabel } from "@/components/common";
+import {
+  ListingCard,
+  AppPagination,
+  SelectWithLabel,
+} from "@/components/common";
 import { Button } from "@/components/ui/button";
-import type { ListingItem } from "@/data";
+import type { ListingWithRelations } from "@/services";
 
 interface ListingsGridProps {
-  listings: ListingItem[];
+  listings: ListingWithRelations[];
+  isLoading?: boolean;
   totalCount: number;
   currentPage: number;
   totalPages: number;
@@ -18,6 +23,7 @@ interface ListingsGridProps {
 
 export function ListingsGrid({
   listings,
+  isLoading = false,
   totalCount,
   currentPage,
   totalPages,
@@ -26,6 +32,41 @@ export function ListingsGrid({
   onPageChange,
   onClearFilters,
 }: ListingsGridProps) {
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="bg-white rounded-2xl px-5 py-3.5 border border-slate-200/80 shadow-2xs flex items-center justify-between gap-3">
+          <div className="h-4 w-40 bg-slate-200/70 animate-pulse rounded" />
+          <div className="h-9 w-40 bg-slate-200/70 animate-pulse rounded-[10px]" />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+          {[1, 2, 3, 4, 5, 6].map((item) => (
+            <div
+              key={item}
+              className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs flex flex-col"
+            >
+              <div className="h-56 bg-slate-200/70 animate-pulse" />
+              <div className="p-5 space-y-3 flex-1">
+                <div className="flex items-center justify-between">
+                  <div className="h-5 w-24 bg-slate-200/70 animate-pulse rounded-full" />
+                  <div className="h-5 w-16 bg-slate-200/60 animate-pulse rounded" />
+                </div>
+                <div className="h-4 w-20 bg-slate-200/60 animate-pulse rounded" />
+                <div className="h-5 w-3/4 bg-slate-200/70 animate-pulse rounded" />
+                <div className="h-4 w-full bg-slate-200/60 animate-pulse rounded" />
+                <div className="h-4 w-2/3 bg-slate-200/60 animate-pulse rounded" />
+              </div>
+              <div className="p-5 pt-3 border-t border-slate-100">
+                <div className="h-8.5 w-full bg-slate-200/70 animate-pulse rounded-[10px]" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   if (totalCount === 0) {
     return (
       <div className="bg-white rounded-3xl p-12 text-center border border-slate-200/80 shadow-sm flex flex-col items-center justify-center">
@@ -42,7 +83,7 @@ export function ListingsGrid({
         <Button
           type="button"
           onClick={onClearFilters}
-          className="px-6 py-2.5 rounded-[10px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/20 h-11"
+          className="px-6 py-2.5 rounded-[10px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/20 h-11 cursor-pointer"
         >
           Clear All Filters
         </Button>
@@ -55,8 +96,11 @@ export function ListingsGrid({
       {/* Top Bar: Count & Sort */}
       <div className="bg-white rounded-2xl px-5 py-3.5 border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p className="text-sm text-slate-600 font-medium">
-          Showing <strong className="text-slate-900 font-bold">{listings.length}</strong> of{" "}
-          <strong className="text-slate-900 font-bold">{totalCount}</strong> listings
+          Showing{" "}
+          <strong className="text-slate-900 font-bold">{listings.length}</strong>{" "}
+          of{" "}
+          <strong className="text-slate-900 font-bold">{totalCount}</strong>{" "}
+          listings
         </p>
 
         <div className="flex items-center gap-2">
@@ -79,7 +123,7 @@ export function ListingsGrid({
         </div>
       </div>
 
-      {/* Listings Grid: Uses exact ListingCard from home page Recent Listings */}
+      {/* Listings Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
         {listings.map((item) => (
           <ListingCard key={item.id} item={item} />

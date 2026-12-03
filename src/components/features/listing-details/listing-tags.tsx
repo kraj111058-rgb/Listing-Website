@@ -1,17 +1,21 @@
 import { Badge } from "@/components/ui/badge";
-import type { ListingItem } from "@/data";
+import type { ListingWithRelations } from "@/services/listing";
 import { Hash, Tags } from "lucide-react";
 
 interface ListingTagsProps {
-  listing: ListingItem;
+  listing: ListingWithRelations;
 }
 
 export function ListingTags({ listing }: ListingTagsProps) {
-  const tags = listing.tags && listing.tags.length > 0 
-    ? listing.tags  
-    : [listing.category, listing.city].filter(Boolean);
+  const rawTags =
+    listing.tags && listing.tags.length > 0
+      ? listing.tags.filter(Boolean)
+      : ([listing.category?.name, listing.city?.name].filter(
+          Boolean
+        ) as string[]);
+  const tags = Array.from(new Set(rawTags));
 
-  if (!tags || tags.length === 0) return null;
+  if (tags.length === 0) return null;
 
   return (
     <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-[0_4px_24px_rgba(0,0,0,0.04)] space-y-4">

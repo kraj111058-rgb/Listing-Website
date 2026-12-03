@@ -1,15 +1,32 @@
+import type { ListingWithRelations } from "@/services/listing";
 import { MapPin, Navigation } from "lucide-react";
-import type { ListingItem } from "@/data";
 import Link from "next/link";
 
 interface ListingLocationMapProps {
-  listing: ListingItem;
+  listing: ListingWithRelations;
 }
 
 export function ListingLocationMap({ listing }: ListingLocationMapProps) {
-  // Generate encoded map query from address
-  const mapQuery = encodeURIComponent(listing.address);
-  const mapSrc = `https://maps.google.com/maps?q=${mapQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+  const fullAddress = [
+    listing.address,
+    listing.city?.name,
+    listing.state?.name,
+    listing.pincode,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  const hasCoords = listing.latitude != null && listing.longitude != null;
+  const queryValue = hasCoords
+    ? `${listing.latitude},${listing.longitude}`
+    : encodeURIComponent(fullAddress);
+
+  const mapSrc = `https://maps.google.com/maps?q=${queryValue}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+  const directionsUrl = hasCoords
+    ? `https://www.google.com/maps/search/?api=1&query=${listing.latitude},${listing.longitude}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`;
+
+  if (!fullAddress && !hasCoords) return null;
 
   return (
     <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-[0_4px_24px_rgba(0,0,0,0.04)] space-y-4">
@@ -20,9 +37,11 @@ export function ListingLocationMap({ listing }: ListingLocationMapProps) {
         </h2>
       </div>
 
-      <p className="text-sm sm:text-[15px] text-slate-600 font-medium">
-        {listing.address}
-      </p>
+      {fullAddress && (
+        <p className="text-sm sm:text-[15px] text-slate-600 font-medium">
+          {fullAddress}
+        </p>
+      )}
 
       {/* Map Embed Frame */}
       <div className="relative w-full h-72 sm:h-96 rounded-2xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100">
@@ -41,7 +60,7 @@ export function ListingLocationMap({ listing }: ListingLocationMapProps) {
         {/* Direction badge overlay */}
         <div className="absolute top-3 right-3 z-10">
           <Link
-            href={`https://www.google.com/maps/search/?api=1&query=${mapQuery}`}
+            href={directionsUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/95 backdrop-blur-xs text-xs font-bold text-slate-800 shadow-md hover:bg-white hover:text-indigo-600 transition-colors border border-slate-200/80"

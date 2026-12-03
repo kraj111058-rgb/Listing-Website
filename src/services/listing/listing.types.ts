@@ -124,3 +124,16 @@ export interface MyListingStatsResponse {
   featuredActiveCount: number;
   expiredOrExpiringCount: number;
 }
+
+export type PublicListingSortBy = "newest" | "rating" | "reviews" | "views";
+
+export interface PublicListingsQueryParams extends PaginationParams {
+  search?: string;
+  categorySlug?: string;
+  city?: string;
+  minRating?: number;
+  featuredOnly?: boolean;
+  sortBy?: PublicListingSortBy;
+}
+
+export type PublicListingsResponse = PaginatedResponse<ListingWithRelations>;
