@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { ListingApprovalStatus, ListingStatus } from "@/enums";
+import { formatDate } from "@/lib/utils";
 import type { ListingFaqWithListing } from "@/services/faq";
 
 interface FaqActionsCellProps {
@@ -268,7 +269,18 @@ export function FaqsTable({
         },
       },
 
-      // 6. Actions Column with PopoverMenu
+      // 6. Created Date
+      {
+        id: "created_at",
+        header: "Created Date",
+        cell: ({ row }) => (
+          <span className="text-xs text-slate-500 whitespace-nowrap">
+            {formatDate(row.original.created_at)}
+          </span>
+        ),
+      },
+
+      // 7. Actions Column with PopoverMenu
       {
         id: "actions",
         header: "Actions",

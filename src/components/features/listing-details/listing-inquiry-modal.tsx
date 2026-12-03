@@ -1,24 +1,25 @@
 "use client";
 
-import { useEffect } from "react";
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { 
-  Send, 
-  Phone, 
-  MessageSquare, 
-  Loader2
-} from "lucide-react";
-import { Modal } from "@/components/common/modal";
 import { InputWithLabel } from "@/components/common/input-with-label";
+import { Modal } from "@/components/common/modal";
 import { TextareaWithLabel } from "@/components/common/textarea-with-label";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { listingInquiryFormSchema, type ListingInquiryFormValues } from "@/schemas";
-import { saveCustomerInquiry } from "@/data";
-import type { ListingWithRelations } from "@/services/listing";
-import type { ListingServiceProductData } from "@/services/services-products";
+import {
+  useSubmitServiceProductInquiry,
+  type ListingServiceProductData,
+  type ListingWithRelations,
+} from "@/services";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  Loader2,
+  MessageSquare,
+  Phone,
+  Send
+} from "lucide-react";
+import { useEffect } from "react";
+import { Controller, useForm } from "react-hook-form";
 
 interface ListingInquiryModalProps {
   listing: ListingWithRelations;
@@ -49,11 +50,11 @@ export function ListingInquiryModal({
   } = useForm<ListingInquiryFormValues>({
     resolver: zodResolver(listingInquiryFormSchema),
     defaultValues: {
-      fullName: "",
+      full_name: "",
       phone: "",
       email: "",
       service: activeService,
-      preferredContact: "WhatsApp",
+      preferred_contact: "WhatsApp",
       message: "",
     },
   });
@@ -69,26 +70,29 @@ export function ListingInquiryModal({
     onOpenChange(false);
   };
 
+  const { mutate: submitInquiry, isPending } = useSubmitServiceProductInquiry();
+
   const categoryName = listing.category?.name || "Business";
   const cityName = listing.city?.name || "";
 
   const onSubmit = async (data: ListingInquiryFormValues) => {
-    // Brief submission delay for UX
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    saveCustomerInquiry({
-      listingId: listing.id,
-      listingName: listing.name,
-      listingCategory: categoryName,
-      listingCity: cityName,
-      fullName: data.fullName,
-      phone: data.phone,
-      email: data.email,
-      service: data.service || activeService,
-      preferredContact: data.preferredContact,
+    const chosenServiceName = data.service || activeService;
+    const matchedService = services.find(
+      (s) => s.name.toLowerCase() === chosenServiceName.trim().toLowerCase()
+    );
+
+    submitInquiry({
+      listing_id: listing.id,
+      service_id: matchedService?.id ?? null,
+      ...data,
+      service: chosenServiceName,
       message: data.message || "",
+    }, {
+      onSuccess: ()=> {
+        reset();
+        onOpenChange(false);
+      }
     });
-    reset();
-    onOpenChange(false);
   };
 
   return (
@@ -115,7 +119,7 @@ export function ListingInquiryModal({
           <Button
             type="button"
             variant="outline"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isPending}
             onClick={handleClose}
             className="w-full sm:w-auto h-9 sm:h-10 px-4 rounded-[10px] text-xs sm:text-sm font-semibold cursor-pointer"
           >
@@ -123,10 +127,10 @@ export function ListingInquiryModal({
           </Button>
           <Button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isPending}
             className="w-full sm:w-auto h-9 sm:h-10 px-5 rounded-[10px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
           >
-            {isSubmitting ? (
+            {isSubmitting || isPending ? (
               <>
                 <Loader2 size={14} className="animate-spin text-white" />
                 <span>Sending...</span>
@@ -162,14 +166,14 @@ export function ListingInquiryModal({
         {/* Form grid with Controller inputs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
           <Controller
-            name="fullName"
+            name="full_name"
             control={control}
             render={({ field }) => (
               <InputWithLabel
                 id="inquiry-full-name"
                 label="Your Name"
                 placeholder="e.g. Rahul Sharma"
-                error={errors.fullName?.message}
+                error={errors.full_name?.message}
                 disabled={isSubmitting}
                 {...field}
               />
@@ -230,7 +234,7 @@ export function ListingInquiryModal({
 
         {/* Preferred contact channel via Controller */}
         <Controller
-          name="preferredContact"
+          name="preferred_contact"
           control={control}
           render={({ field }) => (
             <div className="space-y-2">
@@ -272,8 +276,8 @@ export function ListingInquiryModal({
                   <span>Phone</span>
                 </Button>
               </div>
-              {errors.preferredContact && (
-                <p className="text-xs text-destructive">{errors.preferredContact.message}</p>
+              {errors.preferred_contact && (
+                <p className="text-xs text-destructive">{errors.preferred_contact.message}</p>
               )}
             </div>
           )}

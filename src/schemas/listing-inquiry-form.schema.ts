@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const listingInquiryFormSchema = z.object({
-  fullName: z
+  full_name: z
     .string()
     .min(2, "Full name must be at least 2 characters")
     .max(80, "Name must be less than 80 characters"),
@@ -16,7 +16,7 @@ export const listingInquiryFormSchema = z.object({
   service: z
     .string()
     .min(1, "Please select or specify the service needed"),
-  preferredContact: z.enum(["WhatsApp", "Phone"]),
+  preferred_contact: z.enum(["WhatsApp", "Phone"]),
   message: z
     .string()
     .min(5, "Please describe your requirement (at least 5 characters)")

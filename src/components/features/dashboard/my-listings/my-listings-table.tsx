@@ -4,6 +4,7 @@ import { DataTable } from "@/components/common/data-table";
 import { Modal } from "@/components/common/modal";
 import { PopoverMenu } from "@/components/common/popover-menu";
 import { Badge } from "@/components/ui/badge";
+import { formatDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -465,6 +466,15 @@ export function MyListingsTable({
             </div>
           );
         },
+      },
+      {
+        id: "created_at",
+        header: "Created Date",
+        cell: ({ row }) => (
+          <span className="text-xs text-slate-500 whitespace-nowrap">
+            {formatDate(row.original.created_at)}
+          </span>
+        ),
       },
       {
         id: "actions",

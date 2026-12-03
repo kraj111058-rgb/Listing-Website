@@ -1,46 +1,58 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { type ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/components/common/data-table";
 import { PopoverMenu } from "@/components/common/popover-menu";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { ServiceProductInquiryStatus } from "@/enums";
+import { formatDate } from "@/lib/utils";
+import type { ServiceProductInquiryWithRelations } from "@/services";
+import { type ColumnDef } from "@tanstack/react-table";
 import {
-  MessageSquare,
-  Phone,
-  Building2,
-  Calendar,
-  Clock,
-  MoreVertical,
-  Eye,
-  Trash2,
   CheckCircle2,
-  AlertCircle,
-  XCircle,
-  ExternalLink,
+  Clock,
+  Eye,
+  MessageSquare,
+  MoreVertical,
+  Phone,
+  Trash2,
+  XCircle
 } from "lucide-react";
-import type { CustomerInquiryItem } from "@/data";
+import { useMemo, useState } from "react";
 
 interface InquiriesTableProps {
-  data: CustomerInquiryItem[];
-  onViewDetails: (inquiry: CustomerInquiryItem) => void;
-  onStatusChange: (id: string, newStatus: CustomerInquiryItem["status"]) => void;
-  onDelete: (id: string) => void;
+  data: ServiceProductInquiryWithRelations[];
+  isLoading?: boolean;
+  total?: number;
+  currentPage?: number;
+  pageLimit?: number;
+  hasActiveFilter?: boolean;
+  onPageChange?: (page: number) => void;
+  onViewDetails: (inquiry: ServiceProductInquiryWithRelations) => void;
+  onStatusChange: (
+    id: string,
+    newStatus: ServiceProductInquiryStatus
+  ) => void;
+  onDelete: (inquiry: ServiceProductInquiryWithRelations) => void;
 }
 
 export function InquiriesTable({
   data,
+  isLoading = false,
+  total,
+  currentPage = 1,
+  pageLimit = 10,
+  hasActiveFilter = false,
+  onPageChange,
   onViewDetails,
   onStatusChange,
   onDelete,
 }: InquiriesTableProps) {
-  const columns = useMemo<ColumnDef<CustomerInquiryItem>[]>(
+  const columns = useMemo<ColumnDef<ServiceProductInquiryWithRelations>[]>(
     () => [
       // 1. Customer
       {
-        accessorKey: "fullName",
+        accessorKey: "full_name",
         header: "Customer",
         cell: ({ row }) => {
           const item = row.original;
@@ -48,15 +60,15 @@ export function InquiriesTable({
           return (
             <div className="min-w-[160px] space-y-0.5">
               <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">
-                {item.fullName}
+                {item.full_name}
               </p>
-              <div className="flex items-center gap-2 text-[11px] text-slate-500">
+              <div className="flex items-center gap-2 text-xs text-slate-500">
                 <a
                   href={`tel:${item.phone}`}
                   className="hover:text-indigo-600 transition-colors flex items-center gap-1"
                 >
                   <Phone size={11} className="text-slate-400" />
-                  <span>+91 {item.phone}</span>
+                  <span>{item.phone}</span>
                 </a>
               </div>
             </div>
@@ -66,18 +78,21 @@ export function InquiriesTable({
 
       // 2. Business Listing
       {
-        accessorKey: "listingName",
+        id: "listingName",
         header: "Business Listing",
         cell: ({ row }) => {
           const item = row.original;
+          const meta = [item.listing?.category?.name, item.listing?.city?.name]
+            .filter(Boolean)
+            .join(" • ");
           return (
             <div className="min-w-[170px] space-y-0.5">
               <p className="text-xs sm:text-sm font-bold text-slate-900 truncate max-w-[220px]">
-                {item.listingName}
+                {item.listing?.name || "Business Listing"}
               </p>
-              <p className="text-[11px] text-slate-500 truncate">
-                {item.listingCategory} • {item.listingCity}
-              </p>
+              {meta && (
+                <p className="text-xs text-slate-500 truncate">{meta}</p>
+              )}
             </div>
           );
         },
@@ -92,12 +107,8 @@ export function InquiriesTable({
           return (
             <div className="min-w-[170px] space-y-0.5">
               <p className="text-xs font-bold text-indigo-700 truncate max-w-[200px]">
-                {item.service}
+                {item.service_item?.name || item.service}
               </p>
-              <div className="flex items-center gap-1 text-[11px] text-slate-400">
-                <Calendar size={11} />
-                <span>{item.date} {item.time && `• ${item.time}`}</span>
-              </div>
             </div>
           );
         },
@@ -105,10 +116,10 @@ export function InquiriesTable({
 
       // 4. Contact Preference
       {
-        accessorKey: "preferredContact",
+        accessorKey: "preferred_contact",
         header: "Contact Via",
         cell: ({ row }) => {
-          const method = row.original.preferredContact;
+          const method = row.original.preferred_contact;
 
           if (method === "WhatsApp") {
             return (
@@ -159,6 +170,17 @@ export function InquiriesTable({
         },
       },
 
+      // 6. Created Date
+      {
+        id: "created_at",
+        header: "Created Date",
+        cell: ({ row }) => (
+          <span className="text-xs text-slate-500 whitespace-nowrap">
+            {formatDate(row.original.created_at)}
+          </span>
+        ),
+      },
+
       // 6. Actions
       {
         id: "actions",
@@ -168,13 +190,13 @@ export function InquiriesTable({
           const [menuOpen, setMenuOpen] = useState(false);
           const cleanPhone = item.phone.replace(/[^0-9]/g, "");
           const waUrl = `https://wa.me/91${cleanPhone.slice(-10)}?text=${encodeURIComponent(
-            `Hello ${item.fullName}, regarding your inquiry on IndianListingBucket for ${item.service}: `
+            `Hello ${item.full_name}, regarding your inquiry on OneListy for ${item.service_item?.name || item.service}: `
           )}`;
 
           return (
             <div className="flex items-center justify-end gap-1.5">
               {/* Direct Quick WhatsApp or Call CTA */}
-              {item.preferredContact === "WhatsApp" ? (
+              {item.preferred_contact === "WhatsApp" ? (
                 <a
                   href={waUrl}
                   target="_blank"
@@ -288,7 +310,7 @@ export function InquiriesTable({
                     size="sm"
                     onClick={() => {
                       setMenuOpen(false);
-                      onDelete(item.id);
+                      onDelete(item);
                     }}
                     className="w-full justify-start font-semibold gap-2 h-8.5 px-2 hover:bg-rose-50 text-rose-600 hover:text-rose-700 text-xs cursor-pointer"
                   >
@@ -309,7 +331,16 @@ export function InquiriesTable({
     <DataTable
       columns={columns}
       data={data}
-      emptyMessage="No customer inquiries match your current filter."
+      isLoading={isLoading}
+      total={total}
+      currentPage={currentPage}
+      pageLimit={pageLimit}
+      onPageChange={onPageChange}
+      emptyMessage={
+        hasActiveFilter
+          ? "No inquiries found matching your criteria."
+          : "No inquiries found."
+      }
     />
   );
 }

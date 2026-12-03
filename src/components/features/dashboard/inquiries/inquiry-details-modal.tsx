@@ -1,25 +1,23 @@
 "use client";
 
-import {
-  MessageSquare,
-  Phone,
-  Mail,
-  Building2,
-  Calendar,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  Sparkles,
-  User,
-  MessageSquareText,
-} from "lucide-react";
 import { Modal } from "@/components/common/modal";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import type { CustomerInquiryItem } from "@/data";
+import { Button } from "@/components/ui/button";
+import type { ServiceProductInquiryWithRelations } from "@/services";
+import {
+  Building2,
+  CheckCircle2,
+  Clock,
+  Mail,
+  MessageSquare,
+  MessageSquareText,
+  Phone,
+  Sparkles,
+  XCircle
+} from "lucide-react";
 
 interface InquiryDetailsModalProps {
-  inquiry: CustomerInquiryItem | null;
+  inquiry: ServiceProductInquiryWithRelations | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -31,9 +29,17 @@ export function InquiryDetailsModal({
 }: InquiryDetailsModalProps) {
   if (!inquiry) return null;
 
+  const listingName = inquiry.listing?.name || "Business Listing";
+  const listingMeta = [
+    inquiry.listing?.category?.name,
+    inquiry.listing?.city?.name,
+  ]
+    .filter(Boolean)
+    .join(" • ");
+  const serviceName = inquiry.service_item?.name || inquiry.service;
   const cleanPhone = inquiry.phone.replace(/[^0-9]/g, "");
   const waUrl = `https://wa.me/91${cleanPhone.slice(-10)}?text=${encodeURIComponent(
-    `Hello ${inquiry.fullName}, regarding your inquiry on IndianListingBucket for ${inquiry.service} at ${inquiry.listingName}: `
+    `Hello ${inquiry.full_name}, regarding your inquiry on OneListy for ${serviceName} at ${listingName}: `
   )}`;
 
   return (
@@ -42,7 +48,7 @@ export function InquiryDetailsModal({
       onOpenChange={onOpenChange}
       maxWidth="sm:max-w-2xl"
       title="Customer Inquiry Details"
-      description={`Received for ${inquiry.listingName}`}
+      description={`Received for ${listingName}`}
       headerIcon={
         <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
           <MessageSquare size={16} className="sm:w-[18px] sm:h-[18px]" />
@@ -70,11 +76,13 @@ export function InquiryDetailsModal({
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs sm:text-sm font-bold text-slate-900 leading-snug break-words">
-                {inquiry.listingName}
+                {listingName}
               </p>
-              <p className="text-[11px] text-slate-500 break-words mt-0.5">
-                {inquiry.listingCategory} • {inquiry.listingCity}
-              </p>
+              {listingMeta && (
+                <p className="text-[11px] text-slate-500 break-words mt-0.5">
+                  {listingMeta}
+                </p>
+              )}
             </div>
           </div>
 
@@ -109,7 +117,7 @@ export function InquiryDetailsModal({
                   Customer
                 </span>
                 <p className="text-sm font-bold text-slate-900 break-words">
-                  {inquiry.fullName}
+                  {inquiry.full_name}
                 </p>
               </div>
             </div>
@@ -121,7 +129,7 @@ export function InquiryDetailsModal({
               <div className="mt-1 flex sm:justify-end">
                 <span className="inline-flex items-center gap-1.5 font-bold text-xs py-1 px-2.5 rounded-md bg-indigo-100/80 text-indigo-800 border border-indigo-200/60 max-w-full text-left break-words whitespace-normal leading-snug">
                   <Sparkles className="w-3 h-3 text-indigo-600 shrink-0 self-center" />
-                  <span className="break-words">{inquiry.service}</span>
+                  <span className="break-words">{serviceName}</span>
                 </span>
               </div>
             </div>
@@ -138,7 +146,7 @@ export function InquiryDetailsModal({
                 className="text-xs font-bold text-slate-800 hover:text-indigo-600 flex items-center gap-1.5 transition-colors whitespace-nowrap"
               >
                 <Phone size={12} className="text-slate-400 shrink-0" />
-                <span>+91 {inquiry.phone}</span>
+                <span>{inquiry.phone}</span>
               </a>
             </div>
 
@@ -161,7 +169,7 @@ export function InquiryDetailsModal({
                 Contact Via
               </span>
               <div className="pt-0.5 flex items-center">
-                {inquiry.preferredContact === "WhatsApp" ? (
+                {inquiry.preferred_contact === "WhatsApp" ? (
                   <Badge variant="teal" className="gap-1 font-semibold text-[11px] max-w-full">
                     <MessageSquare className="w-3 h-3 text-teal-600 shrink-0" />
                     <span>WhatsApp</span>
@@ -183,10 +191,6 @@ export function InquiryDetailsModal({
             <span className="flex items-center gap-1.5 min-w-0">
               <MessageSquareText size={13} className="text-indigo-600 shrink-0" />
               <span className="leading-snug break-words">Customer Message / Requirement Details</span>
-            </span>
-            <span className="text-[11px] font-normal text-slate-400 flex items-center gap-1 shrink-0 pl-4 sm:pl-0">
-              <Calendar size={11} className="shrink-0" />
-              <span>{inquiry.date} {inquiry.time && `• ${inquiry.time}`}</span>
             </span>
           </div>
           <div className="p-3 sm:p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/80 text-xs text-slate-700 leading-relaxed font-medium break-words">

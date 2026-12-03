@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ListingStatus } from "@/enums";
+import { formatDate } from "@/lib/utils";
 import type { ListingServiceProductData } from "@/services/services-products";
 
 interface ServiceActionsCellProps {
@@ -244,6 +245,15 @@ export function ListingServicesTable({
             </div>
           );
         },
+      },
+      {
+        id: "created_at",
+        header: "Created Date",
+        cell: ({ row }) => (
+          <span className="text-xs text-slate-500 whitespace-nowrap">
+            {formatDate(row.original.created_at)}
+          </span>
+        ),
       },
       {
         id: "actions",

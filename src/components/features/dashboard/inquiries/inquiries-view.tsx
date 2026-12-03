@@ -1,123 +1,110 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
 import { AlertModal } from "@/components/common";
+import { ServiceProductInquiryStatus } from "@/enums";
+import { useDebounce } from "@/hooks";
 import {
-  getStoredInquiries,
-  updateCustomerInquiryStatus,
-  deleteCustomerInquiry,
-  type CustomerInquiryItem,
-} from "@/data";
+  useCurrentUser,
+  useDeleteServiceProductInquiry,
+  useMyServiceProductInquiries,
+  useUpdateServiceProductInquiryStatus,
+  type ServiceProductInquiryWithRelations,
+} from "@/services";
+import { useState } from "react";
+import { InquiriesEmpty } from "./inquiries-empty";
 import { InquiriesFilters, type InquiryStatusTabItem } from "./inquiries-filters";
 import { InquiriesTable } from "./inquiries-table";
-import { InquiriesEmpty } from "./inquiries-empty";
 import { InquiryDetailsModal } from "./inquiry-details-modal";
 
+const STATUS_TABS: InquiryStatusTabItem[] = [
+  { id: "All", label: "All" },
+  { id: ServiceProductInquiryStatus.PENDING, label: "Pending" },
+  { id: ServiceProductInquiryStatus.RESOLVED, label: "Resolved" },
+  { id: ServiceProductInquiryStatus.REJECTED, label: "Rejected" },
+];
+
 export function InquiriesView() {
-  const [inquiries, setInquiries] = useState<CustomerInquiryItem[]>([]);
+  const [page, setPage] = useState(1);
+  const pageLimit = 10;
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
-  const [activeInquiry, setActiveInquiry] = useState<CustomerInquiryItem | null>(null);
+  const debouncedSearch = useDebounce(searchQuery.trim(), 400);
+  const [statusFilter, setStatusFilter] = useState<string>("All");
+  const [activeInquiry, setActiveInquiry] =
+    useState<ServiceProductInquiryWithRelations | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [deleteInquiryId, setDeleteInquiryId] = useState<string | null>(null);
+  const [inquiryToDelete, setInquiryToDelete] =
+    useState<ServiceProductInquiryWithRelations | null>(null);
 
-  // Sync inquiries state
-  useEffect(() => {
-    const refreshData = () => {
-      setInquiries(getStoredInquiries());
-    };
+  const { data: currentUser } = useCurrentUser();
+  const { data: inquiriesRes, isLoading } = useMyServiceProductInquiries(
+    currentUser?.id,
+    {
+      page,
+      pageLimit,
+      search: debouncedSearch || undefined,
+      status: statusFilter as ServiceProductInquiryStatus | "All",
+    }
+  );
 
-    refreshData();
+  const { mutate: updateStatus } = useUpdateServiceProductInquiryStatus();
+  const { mutate: deleteInquiry, isPending: isDeleting } =
+    useDeleteServiceProductInquiry();
 
-    window.addEventListener("inquiries-updated", refreshData);
-    return () => {
-      window.removeEventListener("inquiries-updated", refreshData);
-    };
-  }, []);
+  const inquiries = inquiriesRes?.data ?? [];
+  const total = inquiriesRes?.total ?? 0;
+  const hasActiveFilter = Boolean(debouncedSearch) || statusFilter !== "All";
 
-  // Handle status update
-  const handleStatusChange = (id: string, newStatus: CustomerInquiryItem["status"]) => {
-    updateCustomerInquiryStatus(id, newStatus);
-    setInquiries((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status: newStatus } : item))
+  const handleStatusChange = (
+    id: string,
+    newStatus: ServiceProductInquiryStatus 
+  ) => {
+    updateStatus(
+      { id, status: newStatus },
+      {
+        onSuccess: () => {
+          if (activeInquiry && activeInquiry.id === id) {
+            setActiveInquiry((prev) =>
+              prev ? { ...prev, status: newStatus } : null
+            );
+          }
+        },
+      }
     );
-    if (activeInquiry && activeInquiry.id === id) {
-      setActiveInquiry((prev) => (prev ? { ...prev, status: newStatus } : null));
-    }
   };
 
-  // Handle delete
   const confirmDeleteInquiry = () => {
-    if (deleteInquiryId) {
-      deleteCustomerInquiry(deleteInquiryId);
-      setInquiries((prev) => prev.filter((item) => item.id !== deleteInquiryId));
-      if (activeInquiry && activeInquiry.id === deleteInquiryId) {
-        setIsModalOpen(false);
-        setActiveInquiry(null);
-      }
-      setDeleteInquiryId(null);
-    }
+    if (!inquiryToDelete) return;
+
+    deleteInquiry(inquiryToDelete.id, {
+      onSuccess: () => {
+        if (activeInquiry && activeInquiry.id === inquiryToDelete.id) {
+          setIsModalOpen(false);
+          setActiveInquiry(null);
+        }
+        setInquiryToDelete(null);
+      },
+    });
   };
 
-  const inquiryToDelete = inquiries.find((item) => item.id === deleteInquiryId);
-
-  // Filtered inquiries
-  const filteredInquiries = useMemo(() => {
-    return inquiries.filter((item) => {
-      // Status filter
-      if (statusFilter !== "All" && item.status !== statusFilter) {
-        return false;
-      }
-
-      // Search query
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchesName = item.fullName.toLowerCase().includes(q);
-        const matchesPhone = item.phone.toLowerCase().includes(q);
-        const matchesEmail = item.email.toLowerCase().includes(q);
-        const matchesService = item.service.toLowerCase().includes(q);
-        const matchesListing = item.listingName.toLowerCase().includes(q);
-        const matchesMessage = (item.message || "").toLowerCase().includes(q);
-
-        if (
-          !matchesName &&
-          !matchesPhone &&
-          !matchesEmail &&
-          !matchesService &&
-          !matchesListing &&
-          !matchesMessage
-        ) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [inquiries, statusFilter, searchQuery]);
-
-  // Tab counts
-  const allCount = inquiries.length;
-  const pendingCount = inquiries.filter((i) => i.status === "Pending").length;
-  const resolvedCount = inquiries.filter((i) => i.status === "Resolved").length;
-  const rejectedCount = inquiries.filter((i) => i.status === "Rejected").length;
-
-  const tabs: InquiryStatusTabItem[] = [
-    { id: "All", label: "All", count: allCount },
-    { id: "Pending", label: "Pending", count: pendingCount },
-    { id: "Resolved", label: "Resolved", count: resolvedCount },
-    { id: "Rejected", label: "Rejected", count: rejectedCount },
-  ];
-
-  const handleOpenDetails = (inquiry: CustomerInquiryItem) => {
+  const handleOpenDetails = (inquiry: ServiceProductInquiryWithRelations) => {
     setActiveInquiry(inquiry);
     setIsModalOpen(true);
   };
 
-  const hasActiveFilters = statusFilter !== "All" || searchQuery.trim().length > 0;
+  const handleFilterChange = (nextStatus: string) => {
+    setStatusFilter(nextStatus);
+    setPage(1);
+  };
+
+  const handleSearchChange = (nextSearch: string) => {
+    setSearchQuery(nextSearch);
+    setPage(1);
+  };
 
   const handleResetFilters = () => {
     setStatusFilter("All");
     setSearchQuery("");
+    setPage(1);
   };
 
   return (
@@ -129,32 +116,39 @@ export function InquiriesView() {
             Customer Inquiries
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Manage your customer service inquiries, view request details, and update status.
+            Manage your customer service inquiries, view request details, and
+            update status.
           </p>
         </div>
       </div>
 
       {/* Filters Bar */}
       <InquiriesFilters
-        tabs={tabs}
+        tabs={STATUS_TABS}
         activeFilter={statusFilter}
-        onFilterChange={setStatusFilter}
+        onFilterChange={handleFilterChange}
         searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        onSearchChange={handleSearchChange}
       />
 
-      {/* Inquiries Table or Empty State */}
-      {filteredInquiries.length === 0 ? (
+      {/* Inquiries Table or Initial Empty State */}
+      {!isLoading && inquiries.length === 0 && !hasActiveFilter ? (
         <InquiriesEmpty
-          hasFilters={hasActiveFilters}
+          hasFilters={false}
           onResetFilters={handleResetFilters}
         />
       ) : (
         <InquiriesTable
-          data={filteredInquiries}
+          data={inquiries}
+          isLoading={isLoading}
+          total={total}
+          currentPage={page}
+          pageLimit={pageLimit}
+          hasActiveFilter={hasActiveFilter}
+          onPageChange={setPage}
           onViewDetails={handleOpenDetails}
           onStatusChange={handleStatusChange}
-          onDelete={(id) => setDeleteInquiryId(id)}
+          onDelete={setInquiryToDelete}
         />
       )}
 
@@ -167,15 +161,20 @@ export function InquiriesView() {
 
       {/* Delete Confirmation Alert Modal */}
       <AlertModal
-        open={!!deleteInquiryId}
-        onOpenChange={(open) => !open && setDeleteInquiryId(null)}
+        open={Boolean(inquiryToDelete)}
+        onOpenChange={(open) => {
+          if (!isDeleting && !open) {
+            setInquiryToDelete(null);
+          }
+        }}
+        isLoading={isDeleting}
         title="Delete Customer Inquiry"
         description={
           inquiryToDelete
-            ? `Are you sure you want to delete the inquiry from ${inquiryToDelete.fullName}? This action cannot be undone.`
+            ? `Are you sure you want to delete the inquiry from "${inquiryToDelete.full_name}"? This action cannot be undone.`
             : "Are you sure you want to delete this customer inquiry? This action cannot be undone."
         }
-        confirmLabel="Delete Inquiry"
+        confirmLabel={isDeleting ? "Deleting..." : "Delete Inquiry"}
         cancelLabel="Cancel"
         confirmVariant="destructive"
         onConfirm={confirmDeleteInquiry}

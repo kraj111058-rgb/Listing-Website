@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 export interface InquiryStatusTabItem {
   id: string;
   label: string;
-  count: number;
 }
 
 interface InquiriesFiltersProps {
@@ -50,16 +49,6 @@ export function InquiriesFilters({
                   )}
                 >
                   <span>{tab.label}</span>
-                  <span
-                    className={cn(
-                      "px-1.5 py-0.2 rounded-full text-[10px] font-bold transition-colors",
-                      isActive
-                        ? "bg-indigo-50 text-indigo-600 border border-indigo-100"
-                        : "bg-slate-200/60 text-slate-500"
-                    )}
-                  >
-                    {tab.count}
-                  </span>
                 </TabsTrigger>
               );
             })}
