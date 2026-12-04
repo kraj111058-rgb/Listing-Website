@@ -1,35 +1,67 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { Sparkles } from "lucide-react";
 import { AlertModal } from "@/components/common";
+import { ListingReviewModal } from "@/components/features/listing-details/listing-review-modal";
 import { Button } from "@/components/ui/button";
-import { initialGivenReviews, type GivenReviewItem } from "@/data";
-import { MyReviewsStatsCard } from "./my-reviews-stats-card";
+import { useDebounce } from "@/hooks";
+import {
+  useCurrentUser,
+  useDeleteReview,
+  useMyGivenReviews,
+  type ListingReviewWithRelations,
+} from "@/services";
+import { Sparkles } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 import { MyReviewsList } from "./my-reviews-list";
+import { MyReviewsStatsCard } from "./my-reviews-stats-card";
 
 export function MyReviewsView() {
-  const [reviews, setReviews] = useState<GivenReviewItem[]>(initialGivenReviews);
-  const [deleteReviewId, setDeleteReviewId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const pageLimit = 10;
+  const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearch = useDebounce(searchQuery.trim(), 400);
+  const [reviewToEdit, setReviewToEdit] =
+    useState<ListingReviewWithRelations | null>(null);
+  const [reviewToDelete, setReviewToDelete] =
+    useState<ListingReviewWithRelations | null>(null);
+
+  const { data: currentUser } = useCurrentUser();
+  const { data: reviewsRes, isLoading } = useMyGivenReviews(currentUser?.id, {
+    page,
+    pageLimit,
+    search: debouncedSearch || undefined,
+  });
+  const { mutate: deleteReview, isPending: isDeleting } = useDeleteReview();
+
+  const reviews = reviewsRes?.data ?? [];
+  const total = reviewsRes?.total ?? 0;
+  const totalPages = reviewsRes?.totalPages ?? 0;
 
   const confirmDelete = () => {
-    if (deleteReviewId) {
-      setReviews((prev) => prev.filter((r) => r.id !== deleteReviewId));
-      setDeleteReviewId(null);
-    }
+    if (!reviewToDelete) return;
+    deleteReview(reviewToDelete.id, {
+      onSuccess: () => {
+        setReviewToDelete(null);
+      },
+    });
   };
 
-  const reviewToDelete = reviews.find((r) => r.id === deleteReviewId);
+  const avgRating = useMemo(() => {
+    if (reviews.length === 0) return "0";
+    const sum = reviews.reduce((acc, r) => acc + Number(r.rating), 0);
+    return (sum / reviews.length).toFixed(1);
+  }, [reviews]);
 
-  const avgRating =
-    reviews.length > 0
-      ? (
-        reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-      ).toFixed(1)
-      : "0";
+  const fiveStarCount = useMemo(
+    () => reviews.filter((r) => Number(r.rating) === 5).length,
+    [reviews]
+  );
 
-  const fiveStarCount = reviews.filter((r) => r.rating === 5).length;
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setPage(1);
+  };
 
   return (
     <div className="space-y-6">
@@ -57,28 +89,59 @@ export function MyReviewsView() {
 
       {/* Stats Cards */}
       <MyReviewsStatsCard
-        totalReviews={reviews.length}
+        totalReviews={total}
         avgRating={avgRating}
         fiveStarCount={fiveStarCount}
       />
 
-      {/* Reviews List with Search */}
+      {/* Reviews List with Search & Pagination */}
       <MyReviewsList
         reviews={reviews}
-        onDelete={(id) => setDeleteReviewId(id)}
+        total={total}
+        isLoading={isLoading}
+        searchQuery={searchQuery}
+        onSearchChange={handleSearchChange}
+        onEdit={setReviewToEdit}
+        onDelete={setReviewToDelete}
+        currentPage={page}
+        totalPages={totalPages}
+        onPageChange={(nextPage) => {
+          setPage(nextPage);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
       />
+
+      {/* Edit Review Modal */}
+      {reviewToEdit && (
+        <ListingReviewModal
+          listingId={reviewToEdit.listing_id}
+          listingName={reviewToEdit.listing?.name || "Business Listing"}
+          existingReview={reviewToEdit}
+          open={Boolean(reviewToEdit)}
+          onOpenChange={(open) => {
+            if (!open) setReviewToEdit(null);
+          }}
+        />
+      )}
 
       {/* Delete Confirmation Alert Modal */}
       <AlertModal
-        open={!!deleteReviewId}
-        onOpenChange={(open) => !open && setDeleteReviewId(null)}
+        open={Boolean(reviewToDelete)}
+        onOpenChange={(open) => {
+          if (!isDeleting && !open) {
+            setReviewToDelete(null);
+          }
+        }}
+        isLoading={isDeleting}
         title="Delete Review"
         description={
           reviewToDelete
-            ? `Are you sure you want to delete your review for "${reviewToDelete.businessName}"? This action cannot be undone.`
+            ? `Are you sure you want to delete your review for "${
+                reviewToDelete.listing?.name || "this business"
+              }"? This action cannot be undone.`
             : "Are you sure you want to delete this review? This action cannot be undone."
         }
-        confirmLabel="Delete Review"
+        confirmLabel={isDeleting ? "Deleting..." : "Delete Review"}
         cancelLabel="Cancel"
         confirmVariant="destructive"
         onConfirm={confirmDelete}

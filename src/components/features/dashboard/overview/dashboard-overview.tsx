@@ -2,6 +2,7 @@
 
 import { useCurrentUser } from "@/services/auth";
 import { useMyListingStats, useMyListings } from "@/services/listing";
+import { useReceivedReviews } from "@/services/reviews";
 import { useEffect } from "react";
 import { DashboardListingsPreview } from "./dashboard-listings-preview";
 import { DashboardReviewsPreview } from "./dashboard-reviews-preview";
@@ -18,6 +19,8 @@ export function DashboardOverview() {
     page: 1,
     pageLimit: 5,
   });
+  const { data: receivedReviewsRes, isLoading: isReviewsLoading } =
+    useReceivedReviews(currentUser?.id, { page: 1, pageLimit: 8 });
 
   // Clean up any stale auth error hash from expired/reused verification links
   useEffect(() => {
@@ -58,7 +61,10 @@ export function DashboardOverview() {
           />
         </div>
         <div>
-          <DashboardReviewsPreview />
+          <DashboardReviewsPreview
+            reviews={receivedReviewsRes?.data ?? []}
+            isLoading={isReviewsLoading}
+          />
         </div>
       </div>
     </div>

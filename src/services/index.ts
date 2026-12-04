@@ -10,3 +10,4 @@ export * from "./listing";
 export * from "./faq";
 export * from "./services-products";
 export * from "./service-product-inquiries";
+export * from "./reviews";
