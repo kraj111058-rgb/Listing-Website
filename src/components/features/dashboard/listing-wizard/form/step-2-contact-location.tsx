@@ -1,13 +1,5 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Controller, useFormContext, useWatch } from "react-hook-form";
-import {
-  CheckCircle2,
-  ExternalLink,
-  Loader2,
-  MapPin,
-} from "lucide-react";
 import {
   InputWithLabel,
   SelectWithLabel,
@@ -15,10 +7,18 @@ import {
 import { Button } from "@/components/ui/button";
 import { FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
-import { daysOfWeek } from "@/data";
-import { useActiveStates, useActiveCities } from "@/services/location";
 import type { ListingWizardFormValues } from "@/schemas";
+import { DAYS_OF_WEEK } from "@/services/listing";
+import { useActiveCities, useActiveStates } from "@/services/location";
+import {
+  CheckCircle2,
+  ExternalLink,
+  Loader2,
+  MapPin,
+} from "lucide-react";
 import Link from "next/link";
+import { useMemo, useState } from "react";
+import { Controller, useFormContext, useWatch } from "react-hook-form";
 
 const cleanCoordinate = (val: string) => {
   const hasMinus = val.startsWith("-");
@@ -516,7 +516,7 @@ export function Step2ContactLocation() {
                         Weekly Off Days (Closed Days)
                       </FieldLabel>
                       <div className="flex flex-wrap gap-2">
-                        {daysOfWeek.map((day) => {
+                        {DAYS_OF_WEEK.map((day) => {
                           const isOff = selectedDays.includes(day);
                           return (
                             <button

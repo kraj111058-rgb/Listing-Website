@@ -2,18 +2,24 @@
 
 import { AlertModal } from "@/components/common";
 import { Button } from "@/components/ui/button";
-import { ListingApprovalStatus, ListingStatus } from "@/enums";
+import { ListingApprovalStatus, ListingPlanTier, ListingStatus, PaymentType } from "@/enums";
 import { useDebounce } from "@/hooks";
+import { SUPABASE_CONSTANTS } from "@/lib/supabase";
+import type { CustomPaymentFormValues } from "@/schemas";
 import {
+  useCurrentUser,
   useDeleteListing,
   useMyListings,
   useRemoveFiles,
+  useSubmitPayment,
   useToggleListingStatus,
+  useUploadFile,
   type ListingWithRelations,
 } from "@/services";
 import { PlusCircle } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import { CustomUpiPaymentModal } from "../payments";
 import { MyListingsEmpty } from "./my-listings-empty";
 import { MyListingsFilters, type StatusTabItem } from "./my-listings-filters";
 import { MyListingsTable } from "./my-listings-table";
@@ -32,6 +38,9 @@ export function MyListingsView() {
   const debouncedSearch = useDebounce(searchQuery.trim(), 400);
   const [statusFilter, setStatusFilter] = useState<string>("All");
   const [listingToDelete, setListingToDelete] = useState<ListingWithRelations | null>(null);
+  const [paymentListing, setPaymentListing] = useState<ListingWithRelations | null>(null);
+
+  const { data: currentUser } = useCurrentUser();
 
   const { data: listingsResponse, isLoading } = useMyListings({
     page,
@@ -60,6 +69,9 @@ export function MyListingsView() {
   } = useToggleListingStatus();
   const { mutate: deleteListing, isPending: isDeleting } = useDeleteListing();
   const { mutate: removeFiles } = useRemoveFiles();
+  const { mutateAsync: uploadFile, isPending: isUploading } = useUploadFile();
+  const { mutate: submitPayment, isPending: isSubmittingPayment } = useSubmitPayment();
+  const isPaymentSubmitting = isUploading || isSubmittingPayment;
 
   const togglingId = isToggling ? togglingVariables?.id ?? null : null;
 
@@ -94,6 +106,50 @@ export function MyListingsView() {
         setListingToDelete(null);
       },
     });
+  };
+
+  const handlePaymentModalSubmit = async (
+    values: CustomPaymentFormValues,
+    screenshotFile: File | null
+  ) => {
+    if (!paymentListing || !currentUser?.id || !paymentListing.plan_id) return;
+
+    let uploadedUrl: string | null = null;
+
+    if (screenshotFile) {
+      const uploaded = await uploadFile({
+        file: screenshotFile,
+        folder: SUPABASE_CONSTANTS.STORAGE.FOLDERS.PAYMENTS,
+      });
+      uploadedUrl = uploaded.publicUrl;
+    }
+
+    const retryPaymentType =
+      paymentListing.approval_status === ListingApprovalStatus.APPROVED
+        ? PaymentType.RENEWAL
+        : PaymentType.NEW_LISTING;
+
+    submitPayment(
+      {
+        user_id: currentUser.id,
+        listing_id: paymentListing.id,
+        plan_id: paymentListing.plan_id,
+        plan_tier: paymentListing.plan_tier as typeof ListingPlanTier.FEATURED | typeof ListingPlanTier.FEATURED_PRO,
+        payment_type: retryPaymentType,
+        transaction_id: values.transaction_id,
+        payment_screenshot: uploadedUrl,
+      },
+      {
+        onSuccess: () => {
+          setPaymentListing(null);
+        },
+        onError: () => {
+          if (uploadedUrl) {
+            removeFiles({ fileUrls: [uploadedUrl] });
+          }
+        },
+      }
+    );
   };
 
   return (
@@ -147,6 +203,7 @@ export function MyListingsView() {
           togglingId={togglingId}
           onToggleActive={handleToggleActive}
           onDelete={setListingToDelete}
+          onCompletePayment={setPaymentListing}
         />
       )}
 
@@ -170,6 +227,30 @@ export function MyListingsView() {
         confirmVariant="destructive"
         onConfirm={confirmDeleteListing}
       />
+
+      {/* Complete / Retry UPI Payment Modal */}
+      {paymentListing && (
+        <CustomUpiPaymentModal
+          open={Boolean(paymentListing)}
+          onOpenChange={(isOpen) => {
+            if (!isOpen && !isPaymentSubmitting) {
+              setPaymentListing(null);
+            }
+          }}
+          listingName={paymentListing.name}
+          planName={paymentListing.plan?.name || paymentListing.plan_tier}
+          planTier={paymentListing.plan_tier as typeof ListingPlanTier.FEATURED | typeof ListingPlanTier.FEATURED_PRO}
+          amount={Number(paymentListing.plan?.price ?? (paymentListing.plan_tier === ListingPlanTier.FEATURED_PRO ? 499 : 199))}
+          durationLabel={`${paymentListing.plan?.duration_months || 3} Months`}
+          paymentType={
+            paymentListing.approval_status === ListingApprovalStatus.APPROVED
+              ? PaymentType.RENEWAL
+              : PaymentType.NEW_LISTING
+          }
+          isSubmitting={isPaymentSubmitting}
+          onSubmitPayment={handlePaymentModalSubmit}
+        />
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
 import { ListingFormWizard } from "@/components/features/dashboard/listing-wizard";
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Add New Business Listing",
@@ -9,8 +9,14 @@ export const metadata: Metadata = {
 export default async function CreateListingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ plan?: string }>;
+  searchParams: Promise<{ plan?: string; pendingPayment?: string }>;
 }) {
-  const { plan } = await searchParams;
-  return <ListingFormWizard mode="create" initialPlanTier={plan} />;
+  const { plan, pendingPayment } = await searchParams;
+  return (
+    <ListingFormWizard
+      mode="create"
+      initialPlanTier={plan}
+      initialPendingPaymentId={pendingPayment}
+    />
+  );
 }

@@ -11,3 +11,4 @@ export * from "./faq";
 export * from "./services-products";
 export * from "./service-product-inquiries";
 export * from "./reviews";
+export * from "./payments";

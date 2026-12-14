@@ -24,6 +24,9 @@ export interface AlertModalProps {
   onConfirm: () => void | Promise<void>;
   children?: React.ReactNode;
   contentClassName?: string;
+  bodyClassName?: string;
+  hideHeader?: boolean;
+  hideFooter?: boolean;
   isLoading?: boolean;
   loading?: boolean;
 }
@@ -39,6 +42,9 @@ export function AlertModal({
   onConfirm,
   children,
   contentClassName,
+  bodyClassName,
+  hideHeader = false,
+  hideFooter = false,
   isLoading,
   loading,
 }: AlertModalProps) {
@@ -56,18 +62,21 @@ export function AlertModal({
   return (
     <AlertDialog open={open} onOpenChange={loadingState ? () => {} : onOpenChange}>
       <AlertDialogContent className={cn("bg-card p-6", contentClassName)}>
-        <AlertDialogHeader className="gap-2 text-left">
-          <AlertDialogTitle className="text-base lg:text-lg">
-            {title}
-          </AlertDialogTitle>
-          {description && (
-            <AlertDialogDescription>{description}</AlertDialogDescription>
-          )}
-        </AlertDialogHeader>
+        {!hideHeader && (
+          <AlertDialogHeader className="gap-2 text-left">
+            <AlertDialogTitle className="text-base lg:text-lg">
+              {title}
+            </AlertDialogTitle>
+            {description && (
+              <AlertDialogDescription>{description}</AlertDialogDescription>
+            )}
+          </AlertDialogHeader>
+        )}
 
-        {children && <div className="py-2">{children}</div>}
+        {children && <div className={cn("py-2", bodyClassName)}>{children}</div>}
 
-        <AlertDialogFooter className="mt-2 flex-row justify-end gap-2 sm:gap-2">
+        {!hideFooter && (
+          <AlertDialogFooter className="mt-2 flex-row justify-end gap-2 sm:gap-2">
           <Button
             type="button"
             variant="outline"
@@ -93,10 +102,9 @@ export function AlertModal({
             {loadingState && <Loader inline size="sm" />}
             <span>{confirmLabel}</span>
           </Button>
-        </AlertDialogFooter>
+          </AlertDialogFooter>
+        )}
       </AlertDialogContent>
     </AlertDialog>
   );
 }
-
-export default AlertModal;

@@ -2,18 +2,21 @@
 
 import { AlertModal, Loader } from "@/components/common";
 import { Button } from "@/components/ui/button";
-import { ListingPlanTier } from "@/enums";
+import { ListingPaymentStatus, ListingPlanTier, PaymentType } from "@/enums";
 import { SUPABASE_CONSTANTS } from "@/lib/supabase";
 import {
   listingWizardSchema,
   stepFieldsMap,
+  type CustomPaymentFormValues,
   type ListingWizardFormValues,
 } from "@/schemas";
 import {
+  useActiveSubscriptionPlans,
   useCreateListing,
   useCurrentUser,
   useMyListingById,
   useRemoveFiles,
+  useSubmitPayment,
   useUpdateListing,
   useUploadFile,
   type CreateListingPayload,
@@ -25,6 +28,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { CustomUpiPaymentModal } from "../payments";
 import {
   FormSuccessCard,
   Step1BasicInfo,
@@ -39,6 +43,19 @@ interface ListingFormWizardProps {
   mode?: "create" | "edit";
   listingId?: string;
   initialPlanTier?: string;
+  initialPendingPaymentId?: string;
+}
+
+interface CreatedListingForPayment {
+  id: string;
+  name: string;
+  planId: string;
+  planName: string;
+  planTier:
+    | typeof ListingPlanTier.FEATURED
+    | typeof ListingPlanTier.FEATURED_PRO;
+  amount: number;
+  durationLabel: string;
 }
 
 const DEFAULT_LISTING_VALUES: ListingWizardFormValues = {
@@ -93,10 +110,12 @@ export function ListingFormWizard({
   mode = "create",
   listingId,
   initialPlanTier,
+  initialPendingPaymentId,
 }: ListingFormWizardProps) {
   const router = useRouter();
   const isEdit = mode === "edit";
   const maxStep = isEdit ? 4 : 5;
+  const pendingPaymentId = !isEdit ? initialPendingPaymentId : undefined;
 
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -111,17 +130,23 @@ export function ListingFormWizard({
   const allowNavigationRef = useRef(false);
   const hydratedListingIdRef = useRef<string | null>(null);
 
+  const [createdListingForPayment, setCreatedListingForPayment] = useState<CreatedListingForPayment | null>(null);
+
   const { data: currentUser } = useCurrentUser();
+  const { data: plans = [] } = useActiveSubscriptionPlans();
   const {
     data: existingListing,
     isLoading: isListingLoading,
     error: listingError,
   } = useMyListingById(isEdit ? listingId : undefined);
+  const { data: pendingPaymentListing, isLoading: isPendingPaymentLoading } = useMyListingById(pendingPaymentId);
 
   const { mutateAsync: uploadFile, isPending: isUploading } = useUploadFile();
   const { mutate: removeFiles, isPending: isRemoving } = useRemoveFiles();
   const { mutate: createListing, isPending: isCreating } = useCreateListing();
   const { mutate: updateListing, isPending: isUpdating } = useUpdateListing();
+  const { mutate: submitPayment, isPending: isSubmittingPayment } = useSubmitPayment();
+  const isPaymentSubmitting = isUploading || isSubmittingPayment;
   const isMutating = isUploading || isRemoving || isCreating || isUpdating;
 
   const methods = useForm<ListingWizardFormValues>({
@@ -139,6 +164,12 @@ export function ListingFormWizard({
   } = methods;
 
   const selectedPlanId = useWatch({ control, name: "plan_id" });
+  const selectedPlanTier = useWatch({ control, name: "plan_tier" });
+  const selectedPlan = plans.find((p) => p.id === selectedPlanId);
+  const isPaidSelected =
+    !isEdit &&
+    selectedPlanTier !== ListingPlanTier.FREE &&
+    Boolean(selectedPlan && Number(selectedPlan.price) > 0);
 
   // Hydrate Edit Mode form values once listing loads
   useEffect(() => {
@@ -207,8 +238,48 @@ export function ListingFormWizard({
     });
   };
 
+  // Restore pending UPI payment modal across page refresh via ?pendingPayment=<id>
+  useEffect(() => {
+    if (isEdit || !pendingPaymentId || isPendingPaymentLoading || createdListingForPayment) {
+      return;
+    }
+
+    if (
+      pendingPaymentListing &&
+      pendingPaymentListing.plan_tier !== ListingPlanTier.FREE &&
+      pendingPaymentListing.payment_status === ListingPaymentStatus.UNPAID &&
+      pendingPaymentListing.plan_id
+    ) {
+      setCreatedListingForPayment({
+        id: pendingPaymentListing.id,
+        name: pendingPaymentListing.name,
+        planId: pendingPaymentListing.plan_id,
+        planName: pendingPaymentListing.plan?.name || pendingPaymentListing.plan_tier,
+        planTier: pendingPaymentListing.plan_tier as typeof ListingPlanTier.FEATURED | typeof ListingPlanTier.FEATURED_PRO,
+        amount: Number(
+          pendingPaymentListing.plan?.price ??
+            (pendingPaymentListing.plan_tier === ListingPlanTier.FEATURED_PRO ? 499 : 199)
+        ),
+        durationLabel: `${pendingPaymentListing.plan?.duration_months || 3} Months`,
+      });
+      return;
+    }
+
+    router.replace("/dashboard/create-listing", { scroll: false });
+  }, [
+    isEdit,
+    pendingPaymentId,
+    isPendingPaymentLoading,
+    pendingPaymentListing,
+    createdListingForPayment,
+    router,
+  ]);
+
   // Check if user has unsaved progress
-  const hasUnsavedChanges = (isDirty || currentStep > 1) && !isSubmitted;
+  const hasUnsavedChanges =
+    (isDirty || currentStep > 1) &&
+    !isSubmitted &&
+    !createdListingForPayment;
 
   // 1. Browser Tab Close / Refresh Protection
   useEffect(() => {
@@ -472,14 +543,81 @@ export function ListingFormWizard({
     };
 
     createListing(createPayload, {
-      onSuccess: () => handleSubmitSuccess(),
+      onSuccess: (createdListing) => {
+        if (
+          data.plan_tier !== ListingPlanTier.FREE &&
+          selectedPlan &&
+          Number(selectedPlan.price) > 0
+        ) {
+          const months = selectedPlan.duration_months;
+          setCreatedListingForPayment({
+            id: createdListing.id,
+            name: createdListing.name,
+            planId: selectedPlan.id,
+            planName: selectedPlan.name,
+            planTier: data.plan_tier as typeof ListingPlanTier.FEATURED | typeof ListingPlanTier.FEATURED_PRO,
+            amount: Number(selectedPlan.price),
+            durationLabel: `${months} Months`,
+          });
+          router.replace(`/dashboard/create-listing?pendingPayment=${createdListing.id}`, { scroll: false });
+          return;
+        }
+        handleSubmitSuccess();
+      },
       onError: rollbackUploads,
     });
+  };
+
+  const handlePaymentModalSubmit = async (
+    values: CustomPaymentFormValues,
+    screenshotFile: File | null
+  ) => {
+    if (!createdListingForPayment || !currentUser?.id) return;
+
+    let uploadedScreenshotUrl: string | null = null;
+
+    if (screenshotFile) {
+      const uploaded = await uploadFile({
+        file: screenshotFile,
+        folder: SUPABASE_CONSTANTS.STORAGE.FOLDERS.PAYMENTS,
+      });
+      uploadedScreenshotUrl = uploaded.publicUrl;
+    }
+
+    submitPayment(
+      {
+        user_id: currentUser.id,
+        listing_id: createdListingForPayment.id,
+        plan_id: createdListingForPayment.planId,
+        plan_tier: createdListingForPayment.planTier,
+        payment_type: PaymentType.NEW_LISTING,
+        transaction_id: values.transaction_id,
+        payment_screenshot: uploadedScreenshotUrl,
+      },
+      {
+        onSuccess: () => {
+          setCreatedListingForPayment(null);
+          router.replace("/dashboard/create-listing", { scroll: false });
+          handleSubmitSuccess();
+        },
+        onError: () => {
+          if (uploadedScreenshotUrl) {
+            removeFiles({ fileUrls: [uploadedScreenshotUrl] });
+          }
+        },
+      }
+    );
   };
 
   if (isEdit && isListingLoading) {
     return (
       <Loader text="Loading business listing details..." size="md" className="min-h-88.5" />
+    );
+  }
+
+  if (!isEdit && pendingPaymentId && isPendingPaymentLoading && !createdListingForPayment) {
+    return (
+      <Loader text="Restoring payment details..." size="md" className="min-h-88.5" />
     );
   }
 
@@ -630,7 +768,13 @@ export function ListingFormWizard({
                   ) : (
                     <>
                       <Check className="w-4 h-4 stroke-[2.5]" />
-                      <span>{isEdit ? "Update & Submit" : "Submit"}</span>
+                      <span>
+                        {isEdit
+                          ? "Update & Submit"
+                          : isPaidSelected && selectedPlan
+                          ? `Proceed to Pay ₹${Number(selectedPlan.price)}`
+                          : "Submit"}
+                      </span>
                     </>
                   )}
                 </Button>
@@ -653,6 +797,26 @@ export function ListingFormWizard({
         confirmVariant="destructive"
         onConfirm={handleConfirmDiscard}
       />
+
+      {/* Step 5 Custom UPI Payment Modal */}
+      {createdListingForPayment && (
+        <CustomUpiPaymentModal
+          open={Boolean(createdListingForPayment)}
+          onOpenChange={(isOpen) => {
+            if (!isOpen && !isPaymentSubmitting) {
+              setCreatedListingForPayment(null);
+            }
+          }}
+          listingName={createdListingForPayment.name}
+          planName={createdListingForPayment.planName}
+          planTier={createdListingForPayment.planTier}
+          amount={createdListingForPayment.amount}
+          durationLabel={createdListingForPayment.durationLabel}
+          paymentType={PaymentType.NEW_LISTING}
+          isSubmitting={isPaymentSubmitting}
+          onSubmitPayment={handlePaymentModalSubmit}
+        />
+      )}
     </div>
   );
 }

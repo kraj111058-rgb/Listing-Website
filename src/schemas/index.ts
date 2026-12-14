@@ -10,3 +10,4 @@ export * from "./listing-wizard-form.schema";
 export * from "./faq-form.schema";
 export * from "./service-product-form.schema";
 export * from "./listing-review.schema";
+export * from "./payment.schema";

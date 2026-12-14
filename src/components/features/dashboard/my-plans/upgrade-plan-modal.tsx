@@ -1,53 +1,52 @@
 "use client";
 
 import { Modal } from "@/components/common/modal";
-import { SelectWithLabel } from "@/components/common/select-with-label";
 import { Button } from "@/components/ui/button";
-import { formatDate } from "@/lib/utils";
+import { ListingPlanTier, PaymentType } from "@/enums";
+import { cn, formatDate } from "@/lib/utils";
 import {
   resolvePlanTier,
   useActiveSubscriptionPlans,
+  useMyPlanUsage,
   type ListingWithRelations,
 } from "@/services";
 import {
-  Building,
-  CreditCard,
+  Check,
   Crown,
-  QrCode,
+  Lock,
+  MapPin,
   Rocket,
-  ShieldCheck
+  ShieldCheck,
 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
+export interface UpgradePaymentSelection {
+  listing: ListingWithRelations;
+  planId: string;
+  planName: string;
+  planTier: typeof ListingPlanTier.FEATURED | typeof ListingPlanTier.FEATURED_PRO;
+  amount: number;
+  durationLabel: string;
+  paymentType: typeof PaymentType.UPGRADE;
+}
+
 interface UpgradePlanModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  listings: ListingWithRelations[];
-  selectedListingId: string | null;
-  initialPlanId?: "featured" | "featured-pro";
+  selectedListing: ListingWithRelations | null;
+  initialPlanId?: typeof ListingPlanTier.FEATURED | typeof ListingPlanTier.FEATURED_PRO;
+  onProceedToPayment: (selection: UpgradePaymentSelection) => void;
 }
 
 export function UpgradePlanModal({
   open,
   onOpenChange,
-  listings,
-  selectedListingId,
-  initialPlanId = "featured",
+  selectedListing,
+  initialPlanId = ListingPlanTier.FEATURED,
+  onProceedToPayment,
 }: UpgradePlanModalProps) {
-  const [activeListingId, setActiveListingId] = useState<string>("");
-  const [chosenPlanId, setChosenPlanId] =
-    useState<"featured" | "featured-pro">("featured");
-  const [paymentMethod, setPaymentMethod] =
-    useState<"upi" | "card" | "netbanking">("upi");
-
-  useEffect(() => {
-    if (selectedListingId) {
-      setActiveListingId(selectedListingId);
-    } else if (listings.length > 0) {
-      setActiveListingId(listings[0].id);
-    }
-  }, [selectedListingId, listings, open]);
+  const [chosenPlanId, setChosenPlanId] = useState<typeof ListingPlanTier.FEATURED | typeof ListingPlanTier.FEATURED_PRO>(ListingPlanTier.FEATURED);
 
   useEffect(() => {
     if (initialPlanId) {
@@ -55,10 +54,8 @@ export function UpgradePlanModal({
     }
   }, [initialPlanId, open]);
 
-  const currentListing =
-    listings.find((l) => l.id === activeListingId) || listings[0];
-
   const { data: dbPlans } = useActiveSubscriptionPlans();
+  const { data: planUsage = {} } = useMyPlanUsage();
 
   // Dynamically resolve active plans based on tier
   const featuredPlan = dbPlans?.find(
@@ -69,30 +66,67 @@ export function UpgradePlanModal({
     (p) => resolvePlanTier(p.name) === "featured-pro"
   );
 
+  const featuredLimit = featuredPlan?.listings_limit;
+  const featuredUsed = featuredPlan ? planUsage[featuredPlan.id] ?? 0 : 0;
+  const isFeaturedLocked =
+    typeof featuredLimit === "number" &&
+    featuredLimit > 0 &&
+    featuredUsed >= featuredLimit;
+
+  const featuredProLimit = featuredProPlan?.listings_limit;
+  const featuredProUsed = featuredProPlan
+    ? planUsage[featuredProPlan.id] ?? 0
+    : 0;
+  const isFeaturedProLocked =
+    typeof featuredProLimit === "number" &&
+    featuredProLimit > 0 &&
+    featuredProUsed >= featuredProLimit;
+
+  // Auto-select available plan if initial/chosen plan reached its limit
+  useEffect(() => {
+    if (!open) return;
+    if (chosenPlanId === ListingPlanTier.FEATURED && isFeaturedLocked && !isFeaturedProLocked) {
+      setChosenPlanId(ListingPlanTier.FEATURED_PRO);
+    } else if (
+      chosenPlanId === ListingPlanTier.FEATURED_PRO &&
+      isFeaturedProLocked &&
+      !isFeaturedLocked
+    ) {
+      setChosenPlanId(ListingPlanTier.FEATURED);
+    }
+  }, [open, chosenPlanId, isFeaturedLocked, isFeaturedProLocked]);
+
+  const isChosenLocked =
+    chosenPlanId === ListingPlanTier.FEATURED ? isFeaturedLocked : isFeaturedProLocked;
+
   const featuredPrice = featuredPlan ? Number(featuredPlan.price) : 199;
   const featuredProPrice = featuredProPlan
     ? Number(featuredProPlan.price)
     : 499;
 
-  // Pricing calculations
+  const targetPlan =
+    chosenPlanId === ListingPlanTier.FEATURED ? featuredPlan : featuredProPlan;
   const basePriceNum =
-    chosenPlanId === "featured" ? featuredPrice : featuredProPrice;
-  const gst = Math.round(basePriceNum * 0.18 * 100) / 100;
-  const total = (basePriceNum + gst).toFixed(2);
-
-  const listingOptions = listings.map((l) => ({
-    value: l.id,
-    label: `${l.name} (${l.plan?.name || l.plan_tier})`,
-  }));
+    chosenPlanId === ListingPlanTier.FEATURED ? featuredPrice : featuredProPrice;
 
   const currentPlanLabel =
-    currentListing?.plan?.name || currentListing?.plan_tier || "Free";
-  const currentExpiryLabel = currentListing?.plan_expires_at
-    ? formatDate(currentListing.plan_expires_at)
-    : currentListing?.approval_status || "—";
+    selectedListing?.plan?.name || selectedListing?.plan_tier || "Free";
+  const currentExpiryLabel = selectedListing?.plan_expires_at
+    ? formatDate(selectedListing.plan_expires_at)
+    : selectedListing?.approval_status || "—";
 
   const handlePay = () => {
+    if (!selectedListing || !targetPlan || isChosenLocked) return;
     onOpenChange(false);
+    onProceedToPayment({
+      listing: selectedListing,
+      planId: targetPlan.id,
+      planName: targetPlan.name,
+      planTier: chosenPlanId,
+      amount: Number(targetPlan.price),
+      durationLabel: `${targetPlan.duration_months || 3} Months`,
+      paymentType: PaymentType.UPGRADE,
+    });
   };
 
   return (
@@ -101,7 +135,7 @@ export function UpgradePlanModal({
       onOpenChange={onOpenChange}
       maxWidth="sm:max-w-xl"
       title="Upgrade Business Plan"
-      description="Choose the business listing and select the advertising tier you want to activate."
+      description="Select a upgrade plan to boost your business visibility and reach."
       headerIcon={<Crown className="size-5 text-[#5c67f2]" />}
       footer={
         <div className="flex items-center justify-end gap-2.5 w-full">
@@ -109,197 +143,245 @@ export function UpgradePlanModal({
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}
-            className="h-10 px-4 rounded-[10px] text-xs font-semibold border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="h-10 px-4 font-semibold  cursor-pointer"
           >
             Cancel
           </Button>
 
           <Button
             type="button"
+            disabled={!selectedListing || !targetPlan || isChosenLocked}
             onClick={handlePay}
-            className="h-10 px-5 rounded-[10px] bg-[#5c67f2] hover:bg-[#4f59e0] text-white text-xs font-semibold shadow-md shadow-indigo-600/20 cursor-pointer flex items-center gap-1.5 transition-all"
+            className="h-10 px-5 font-semibold cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
           >
-            <ShieldCheck className="size-4" />
-            <span>Pay ₹{total} & Activate</span>
+            {isChosenLocked ? (
+              <>
+                <Lock className="size-4.75" />
+                <span>Limit Reached</span>
+              </>
+            ) : (
+              <>
+                <ShieldCheck className="size-4.75" />
+                <span>Proceed to Pay ₹{basePriceNum}</span>
+              </>
+            )}
           </Button>
         </div>
       }
     >
       <div className="space-y-4 pt-1">
-        {/* Step 1: Select Business Listing */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-800">
-            Target Business Listing:
-          </label>
-          <SelectWithLabel
-            placeholder="Select business listing"
-            value={activeListingId}
-            onValueChange={setActiveListingId}
-            options={listingOptions}
-          />
-        </div>
-
-        {/* Selected Listing Summary Card */}
-        {currentListing && (
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">
-            <div className="relative w-10 h-10 rounded-lg overflow-hidden shrink-0 border border-slate-200">
-              <Image
-                src={currentListing.logo}
-                alt={currentListing.name}
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h5 className="text-xs font-bold text-slate-900 truncate">
-                {currentListing.name}
-              </h5>
-              <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                <span>
-                  Current: <strong>{currentPlanLabel}</strong>
-                </span>
-                <span>&bull;</span>
-                <span>Expiry: {currentExpiryLabel}</span>
+        {/* Selected Listing Information Card */}
+        {selectedListing && (
+          <div className="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/80 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="relative w-12.5 h-12.5 rounded-md overflow-hidden shrink-0 border border-slate-200 bg-white">
+                <Image
+                  src={selectedListing.logo}
+                  alt={selectedListing.name}
+                  fill
+                  className="object-cover"
+                />
+              </div>
+              <div className="min-w-0 space-y-0.5">
+                <h5 className="text-sm font-bold text-slate-900 truncate">
+                  {selectedListing.name}
+                </h5>
+                <div className="flex flex-wrap items-center gap-x-1.75 gap-y-0.5 text-xs text-slate-500">
+                  {selectedListing.category?.name && (
+                    <span className="font-semibold text-indigo-600">
+                      {selectedListing.category.name}
+                    </span>
+                  )}
+                  {selectedListing.category?.name && selectedListing.city?.name && (
+                    <span>&bull;</span>
+                  )}
+                  {selectedListing.city?.name && (
+                    <span className="inline-flex items-center gap-0.5 truncate">
+                      <MapPin className="size-3.5 shrink-0 text-slate-500" />
+                      {selectedListing.city.name}
+                    </span>
+                  )}
+                </div>
+                {selectedListing.plan_expires_at && (
+                  <p className="text-xs text-slate-800">
+                    Valid till {currentExpiryLabel}
+                  </p>
+                )}
               </div>
             </div>
+            <span className="shrink-0 px-2.5 py-1.25 rounded-md bg-white border border-slate-200 text-xs font-semibold text-slate-700">
+              {currentPlanLabel}
+            </span>
           </div>
         )}
 
-        {/* Step 2: Choose Upgrade Tier (Featured vs Featured Pro) */}
-        <div className="space-y-2">
-          <label className="text-xs font-bold text-slate-800">
-            Select Advertising Package:
+        {/* Choose Upgrade Plan */}
+        <div className="space-y-2.5">
+          <label className="text-sm font-bold text-slate-800 block">
+            Choose Upgrade Plan
           </label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3">
             {/* Featured Listing */}
             <div
-              onClick={() => setChosenPlanId("featured")}
-              className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer relative ${chosenPlanId === "featured"
-                  ? "border-[#5c67f2] bg-indigo-50/50 shadow-xs"
-                  : "border-slate-200 hover:border-slate-300 bg-white"
-                }`}
+              onClick={() => !isFeaturedLocked && setChosenPlanId(ListingPlanTier.FEATURED)}
+              aria-disabled={isFeaturedLocked}
+              className={cn(
+                "p-4 rounded-xl border-2 transition-all",
+                isFeaturedLocked
+                  ? "bg-slate-50/90 border-slate-200 opacity-75 cursor-not-allowed"
+                  : chosenPlanId === ListingPlanTier.FEATURED
+                  ? "border-[#5c67f2] bg-indigo-50/40 shadow-xs cursor-pointer"
+                  : "border-slate-200 hover:border-slate-300 bg-white cursor-pointer"
+              )}
             >
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/80">
-                  {featuredPlan?.tag || "PACKAGE 2"}
+              <div className="flex items-center justify-between mb-2.5 gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-100/80 px-2.5 py-0.5 rounded-md">
+                  {featuredPlan?.tag || "MOST POPULAR"}
                 </span>
-                <span className="text-xs font-extrabold text-slate-900">
-                  ₹{featuredPrice}{" "}
-                  <span className="text-[10px] text-slate-500 font-normal">
-                    {featuredPlan?.period || "/ 3 mos"}
-                  </span>
-                </span>
+                <div className="flex items-center gap-2">
+                  {isFeaturedLocked ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-700">
+                      <Lock className="size-3 text-rose-600" />
+                      Limit Reached ({featuredUsed}/{featuredLimit})
+                    </span>
+                  ) : (
+                    <>
+                      {typeof featuredLimit === "number" && featuredLimit > 0 && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200/80">
+                          {featuredUsed}/{featuredLimit} Used
+                        </span>
+                      )}
+                      {chosenPlanId === "featured" ? (
+                        <span className="size-4.5 rounded-full bg-[#5c67f2] text-white flex items-center justify-center shrink-0">
+                          <Check className="size-3 stroke-[3]" />
+                        </span>
+                      ) : null}
+                    </>
+                  )}
+                </div>
               </div>
-              <h5 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                <Crown className="size-4 text-amber-500" />
+
+              <h5 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <Crown className="size-4 text-amber-500 fill-amber-400" />
                 <span>{featuredPlan?.name || "Featured Listing"}</span>
               </h5>
-              <p className="text-[11px] text-slate-500 mt-1 leading-snug">
-                {featuredPlan?.headline ||
-                  "Featured on homepage, category priority, up to 5 services & products."}
-              </p>
+
+              <div className="mt-1.5 flex items-baseline gap-1">
+                <span className="text-xl font-extrabold text-slate-900">
+                  ₹{featuredPrice}
+                </span>
+                <span className="text-xs text-slate-500">
+                  {featuredPlan?.period || "/ 3 months"}
+                </span>
+              </div>
+
+              <div className="border-t border-slate-100 my-3" />
+
+              <ul className="space-y-1.5">
+                {(featuredPlan?.included_features?.length
+                  ? featuredPlan.included_features
+                  : [
+                      "Featured badge on listing",
+                      "Priority in category & search",
+                      "Up to 3x more profile views",
+                    ]
+                ).map((feat) => (
+                  <li
+                    key={feat}
+                    className="flex items-center gap-2 text-xs text-slate-600"
+                  >
+                    <div className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-amber-100 text-amber-700">
+                      <Check size={11} strokeWidth={3} />
+                    </div>
+                    <span>{feat}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             {/* Featured Pro */}
             <div
-              onClick={() => setChosenPlanId("featured-pro")}
-              className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer relative ${chosenPlanId === "featured-pro"
-                  ? "border-[#5c67f2] bg-indigo-50/50 shadow-xs"
-                  : "border-slate-200 hover:border-slate-300 bg-white"
-                }`}
+              onClick={() =>
+                !isFeaturedProLocked && setChosenPlanId(ListingPlanTier.FEATURED_PRO)
+              }
+              aria-disabled={isFeaturedProLocked}
+              className={cn(
+                "p-4 rounded-xl border-2 transition-all",
+                isFeaturedProLocked
+                  ? "bg-slate-50/90 border-slate-200 opacity-75 cursor-not-allowed"
+                  : chosenPlanId === ListingPlanTier.FEATURED_PRO
+                  ? "border-[#5c67f2] bg-indigo-50/40 shadow-xs cursor-pointer"
+                  : "border-slate-200 hover:border-slate-300 bg-white cursor-pointer"
+              )}
             >
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-600 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200/80">
-                  {featuredProPlan?.tag || "PACKAGE 3"}
+              <div className="flex items-center justify-between mb-2.5 gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-md">
+                  {featuredProPlan?.tag || "MAX VISIBILITY"}
                 </span>
-                <span className="text-xs font-extrabold text-slate-900">
-                  ₹{featuredProPrice}{" "}
-                  <span className="text-[10px] text-slate-500 font-normal">
-                    {featuredProPlan?.period || "/ 3 mos"}
-                  </span>
-                </span>
+                <div className="flex items-center gap-2">
+                  {isFeaturedProLocked ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-700">
+                      <Lock className="size-3 text-rose-600" />
+                      Limit Reached ({featuredProUsed}/{featuredProLimit})
+                    </span>
+                  ) : (
+                    <>
+                      {typeof featuredProLimit === "number" &&
+                        featuredProLimit > 0 && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200/80">
+                            {featuredProUsed}/{featuredProLimit} Used
+                          </span>
+                        )}
+                      {chosenPlanId === "featured-pro" ? (
+                        <span className="size-4.5 rounded-full bg-[#5c67f2] text-white flex items-center justify-center shrink-0">
+                          <Check className="size-3 stroke-[3]" />
+                        </span>
+                      ) : null}
+                    </>
+                  )}
+                </div>
               </div>
-              <h5 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                <Rocket className="size-4 text-purple-600" />
+
+              <h5 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <Rocket className="size-4 text-indigo-600" />
                 <span>{featuredProPlan?.name || "Featured Pro"}</span>
               </h5>
-              <p className="text-[11px] text-slate-500 mt-1 leading-snug">
-                {featuredProPlan?.headline ||
-                  "Maximum search power, homepage spotlight, up to 10 services & products."}
-              </p>
+
+              <div className="mt-1.5 flex items-baseline gap-1">
+                <span className="text-xl font-extrabold text-slate-900">
+                  ₹{featuredProPrice}
+                </span>
+                <span className="text-xs text-slate-500">
+                  {featuredProPlan?.period || "/ 3 months"}
+                </span>
+              </div>
+
+              <div className="border-t border-slate-100 my-3" />
+
+              <ul className="space-y-1.5">
+                {(featuredProPlan?.included_features?.length
+                  ? featuredProPlan.included_features
+                  : [
+                      "Homepage spotlight placement",
+                      "Services & Products showcase",
+                      "Top rank across all searches",
+                    ]
+                ).map((feat) => (
+                  <li
+                    key={feat}
+                    className="flex items-center gap-2 text-xs text-slate-600"
+                  >
+                    <div className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-purple-100 text-purple-700">
+                      <Check size={11} strokeWidth={3} />
+                    </div>
+                    <span>{feat}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>
 
-        {/* Step 3: Billing & GST Breakdown */}
-        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-xs">
-          <div className="flex items-center justify-between text-slate-600">
-            <span>
-              Package Price (
-              {chosenPlanId === "featured"
-                ? featuredPlan?.period?.replace(/^\/\s*/, "") || "3 Months"
-                : featuredProPlan?.period?.replace(/^\/\s*/, "") || "3 Months"}
-              )
-            </span>
-            <span className="font-semibold text-slate-800">
-              ₹{basePriceNum}.00
-            </span>
-          </div>
-          <div className="flex items-center justify-between text-slate-600">
-            <span>GST (18% Goods & Services Tax)</span>
-            <span className="font-semibold text-slate-800">
-              ₹{gst.toFixed(2)}
-            </span>
-          </div>
-          <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-sm font-extrabold text-slate-900">
-            <span>Total Payable Amount</span>
-            <span className="text-[#5c67f2] font-mono text-base">₹{total}</span>
-          </div>
-        </div>
-
-        {/* Step 4: Payment Method */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-800">
-            Payment Method:
-          </label>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => setPaymentMethod("upi")}
-              className={`p-2.5 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition-all cursor-pointer ${paymentMethod === "upi"
-                  ? "border-[#5c67f2] bg-indigo-50/60 text-[#5c67f2]"
-                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                }`}
-            >
-              <QrCode className="size-4" />
-              <span>UPI / QR</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setPaymentMethod("card")}
-              className={`p-2.5 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition-all cursor-pointer ${paymentMethod === "card"
-                  ? "border-[#5c67f2] bg-indigo-50/60 text-[#5c67f2]"
-                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                }`}
-            >
-              <CreditCard className="size-4" />
-              <span>Cards</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setPaymentMethod("netbanking")}
-              className={`p-2.5 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition-all cursor-pointer ${paymentMethod === "netbanking"
-                  ? "border-[#5c67f2] bg-indigo-50/60 text-[#5c67f2]"
-                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                }`}
-            >
-              <Building className="size-4" />
-              <span>Net Banking</span>
-            </button>
-          </div>
-        </div>
       </div>
     </Modal>
   );

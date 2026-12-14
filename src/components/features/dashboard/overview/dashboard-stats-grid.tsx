@@ -14,6 +14,7 @@ interface DashboardStatsGridProps {
   approvedListings?: number;
   pendingListings?: number;
   activeListings?: number;
+  totalViews?: number;
   avgRating?: number;
   reviewsCount?: number;
   isLoading?: boolean;
@@ -24,6 +25,7 @@ export function DashboardStatsGrid({
   approvedListings = 0,
   pendingListings = 0,
   activeListings = 0,
+  totalViews = 0,
   avgRating = 0,
   reviewsCount = 0,
   isLoading = false,
@@ -113,7 +115,7 @@ export function DashboardStatsGrid({
         </div>
       </div>
 
-      {/* 4. Total Views (Placeholder until view tracking is implemented) */}
+      {/* 4. Total Views */}
       <div className="p-4 sm:p-5 rounded-2xl bg-white border border-border shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
         <div className="flex items-center justify-between">
           <span className="text-xs sm:text-sm font-semibold text-foreground">
@@ -124,11 +126,15 @@ export function DashboardStatsGrid({
           </div>
         </div>
         <div className="mt-3">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-              0
-            </span>
-          </div>
+          {isLoading ? (
+            <div className="h-8 w-14 bg-slate-200/70 animate-pulse rounded-md" />
+          ) : (
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
+                {totalViews.toLocaleString()}
+              </span>
+            </div>
+          )}
           <p className="text-xs text-muted-foreground mt-1 truncate">
             Search & visitors
           </p>

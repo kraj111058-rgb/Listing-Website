@@ -1,14 +1,15 @@
 "use client";
 
+import { AppTooltip } from "@/components/common";
 import { DataTable } from "@/components/common/data-table";
 import { SelectWithLabel } from "@/components/common/select-with-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ListingApprovalStatus, ListingPlanTier } from "@/enums";
+import { ListingApprovalStatus, ListingPlanTier, PaymentStatus } from "@/enums";
 import { cn, formatDate, isPlanExpired } from "@/lib/utils";
 import type { ListingWithRelations } from "@/services";
 import { type ColumnDef } from "@tanstack/react-table";
-import { Building2, Crown, MapPin, Rocket, Sparkles } from "lucide-react";
+import { Crown, MapPin, Rocket, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { useMemo } from "react";
 
@@ -255,7 +256,7 @@ export function ListingPlansTable({
         },
       },
 
-      // 7. Action: "Upgrade Plan" (enabled for approved free or expired paid listings)
+      // 7. Action: "Upgrade Plan" (Free) / "Renew Plan" (Expired Paid)
       {
         id: "action",
         header: "Action",
@@ -263,10 +264,19 @@ export function ListingPlansTable({
           const item = row.original;
           const isApproved =
             item.approval_status === ListingApprovalStatus.APPROVED;
+          const isPaymentPending = item.payment_status === PaymentStatus.PENDING;
+          const isPaymentIncomplete =
+            item.plan_tier !== ListingPlanTier.FREE &&
+            !isPaymentPending &&
+            item.payment_status !== PaymentStatus.PAID;
           const isExpired =
-            isApproved && isPlanExpired(item.plan_expires_at);
+            isApproved &&
+            item.plan_tier !== ListingPlanTier.FREE &&
+            isPlanExpired(item.plan_expires_at);
           const isUpgradeDisabled =
             !isApproved ||
+            isPaymentPending ||
+            isPaymentIncomplete ||
             (item.plan_tier !== ListingPlanTier.FREE && !isExpired);
 
           const disabledTitle =
@@ -274,23 +284,34 @@ export function ListingPlansTable({
               ? "Available once your listing is approved"
               : item.approval_status === ListingApprovalStatus.REJECTED
               ? "Rejected listings cannot be upgraded"
+              : isPaymentPending
+              ? "Payment verification pending"
+              : isPaymentIncomplete
+              ? "Complete payment from My Listings"
               : "Plan is active until expiration";
+
+          const actionLabel = isPaymentPending
+            ? "Payment Pending"
+            : isExpired
+            ? "Renew Plan"
+            : "Upgrade Plan";
 
           return (
             <div className="flex items-center justify-end">
-              <Button
-                size="sm"
-                disabled={isUpgradeDisabled}
-                onClick={() => onUpgradeListing(item)}
-                title={isUpgradeDisabled ? disabledTitle : "Upgrade Plan"}
-                className={cn(
-                  "h-8 px-3 rounded-[10px] text-xs font-semibold gap-1.5 transition-all cursor-pointer",
-                  isUpgradeDisabled && "cursor-no-drop! pointer-events-auto!"
-                )}
-              >
-                <Sparkles className="size-3.5" />
-                <span>Upgrade Plan</span>
-              </Button>
+              <AppTooltip label={isUpgradeDisabled ? disabledTitle : ""}>
+                <Button
+                  size="sm"
+                  disabled={isUpgradeDisabled}
+                  onClick={() => onUpgradeListing(item)}
+                  className={cn(
+                    "h-8 px-3 rounded-[10px] text-xs font-semibold gap-1.5 transition-all cursor-pointer",
+                    isUpgradeDisabled && "cursor-no-drop! pointer-events-auto!"
+                  )}
+                >
+                  <Sparkles className="size-3.5" />
+                  <span>{actionLabel}</span>
+                </Button>
+              </AppTooltip>
             </div>
           );
         },

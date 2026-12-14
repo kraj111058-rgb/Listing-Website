@@ -137,7 +137,7 @@ export const listingService = {
   ): Promise<MyListingStatsResponse> => {
     const { data, error } = await supabase
       .from(SUPABASE_CONSTANTS.DB_TABLES.LISTINGS)
-      .select("plan_tier, approval_status, status, plan_expires_at, rating, reviews_count")
+      .select("plan_tier, approval_status, status, plan_expires_at, rating, reviews_count, views")
       .eq("user_id", userId);
 
     if (error) throw new Error(error.message);
@@ -153,6 +153,7 @@ export const listingService = {
     let featuredActiveCount = 0;
     let freeTierCount = 0;
     let expiredOrExpiringCount = 0;
+    let totalViews = 0;
     let totalReviews = 0;
     let weightedRatingSum = 0;
 
@@ -187,6 +188,8 @@ export const listingService = {
         rejectedListings += 1;
       }
 
+      totalViews += Number(row.views ?? 0);
+
       const reviews = Number(row.reviews_count ?? 0);
       const rating = Number(row.rating ?? 0);
       if (reviews > 0) {
@@ -209,6 +212,7 @@ export const listingService = {
       featuredActiveCount,
       freeTierCount,
       expiredOrExpiringCount,
+      totalViews,
       totalReviews,
       avgRating,
     };

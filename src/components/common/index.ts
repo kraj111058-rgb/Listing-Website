@@ -16,3 +16,4 @@ export * from "./scroll-to-top";
 export * from "./image-upload";
 export * from "./gallery-upload";
 export * from "./app-loader";
+export * from "./app-tooltip";

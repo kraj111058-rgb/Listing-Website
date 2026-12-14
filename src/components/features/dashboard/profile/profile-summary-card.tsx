@@ -1,14 +1,17 @@
 "use client";
 
-import { useRef } from "react";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils";
-import type { UserProfileData } from "@/services/auth/auth.types";
 import {
   ACCEPTED_PROFILE_IMAGE_TYPES,
   MAX_PROFILE_IMAGE_SIZE,
 } from "@/schemas";
+import {
+  useMyListingStats,
+  useMyServiceProductInquiries,
+} from "@/services";
+import type { UserProfileData } from "@/services/auth/auth.types";
 import {
   Building2,
   Calendar,
@@ -20,6 +23,7 @@ import {
   Phone,
   User,
 } from "lucide-react";
+import { useRef } from "react";
 import { toast } from "sonner";
 
 interface ProfileSummaryCardProps {
@@ -33,6 +37,10 @@ export function ProfileSummaryCard({
   avatarPreview,
   onAvatarSelect,
 }: ProfileSummaryCardProps) {
+  const { data: listingStats } = useMyListingStats(profile?.id ?? "");
+  const { data: inquiriesData } = useMyServiceProductInquiries(profile?.id ,{
+    pageLimit: 100,
+  });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -159,7 +167,7 @@ export function ProfileSummaryCard({
           <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200 shadow-2xs hover:bg-slate-50 transition-colors">
             <div className="flex items-center justify-center gap-1.5 text-indigo-600 font-bold text-base">
               <Building2 className="w-4.5 h-4.5 text-indigo-500" />
-              <span>0</span>
+              <span>{listingStats?.totalListings ?? 0}</span>
             </div>
             <p className="text-xs font-semibold text-slate-500 mt-0.5">
               Listings
@@ -169,7 +177,7 @@ export function ProfileSummaryCard({
           <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200 shadow-2xs hover:bg-slate-50 transition-colors">
             <div className="flex items-center justify-center gap-1.5 text-sky-600 font-bold text-base">
               <MessageSquare className="w-4.5 h-4.5 text-sky-500" />
-              <span>0</span>
+              <span>{inquiriesData?.total ?? 0}</span>
             </div>
             <p className="text-xs font-semibold text-slate-500 mt-0.5">
               Inquiries

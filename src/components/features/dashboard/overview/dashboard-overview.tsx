@@ -46,6 +46,7 @@ export function DashboardOverview() {
         approvedListings={stats?.approvedListings ?? 0}
         pendingListings={stats?.pendingListings ?? 0}
         activeListings={stats?.activeListings ?? 0}
+        totalViews={stats?.totalViews ?? 0}
         reviewsCount={stats?.totalReviews ?? 0}
         avgRating={stats?.avgRating ?? 0}
         isLoading={isStatsLoading}

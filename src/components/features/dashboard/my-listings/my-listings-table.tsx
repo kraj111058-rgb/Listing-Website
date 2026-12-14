@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader } from "@/components/common";
 import { DataTable } from "@/components/common/data-table";
 import { Modal } from "@/components/common/modal";
 import { PopoverMenu } from "@/components/common/popover-menu";
@@ -9,11 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
   ListingApprovalStatus,
+  ListingPaymentStatus,
   ListingPlanTier,
   ListingStatus,
 } from "@/enums";
 import { isPlanExpired } from "@/lib/utils";
-import type { ListingWithRelations } from "@/services";
+import { useLatestRejectedPayment, type ListingWithRelations } from "@/services";
 import { type ColumnDef } from "@tanstack/react-table";
 import {
   AlertCircle,
@@ -21,6 +23,7 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  CreditCard,
   Crown,
   Edit,
   ExternalLink,
@@ -38,17 +41,33 @@ import { useMemo, useState } from "react";
 interface ListingActionsCellProps {
   listing: ListingWithRelations;
   onDelete: (listing: ListingWithRelations) => void;
+  onCompletePayment: (listing: ListingWithRelations) => void;
 }
 
-function ListingActionsCell({ listing, onDelete }: ListingActionsCellProps) {
+function ListingActionsCell({
+  listing,
+  onDelete,
+  onCompletePayment,
+}: ListingActionsCellProps) {
   const [isReasonOpen, setIsReasonOpen] = useState(false);
+  const [isPaymentReasonOpen, setIsPaymentReasonOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const isApproved = listing.approval_status === ListingApprovalStatus.APPROVED;
   const isRejected = listing.approval_status === ListingApprovalStatus.REJECTED;
+  const isPaymentRejected = listing.payment_status ===ListingPaymentStatus.REJECTED;
+  
+  const { data: rejectedPayment, isLoading: isRejectedPaymentLoading } = useLatestRejectedPayment(listing.id, isPaymentReasonOpen); 
+
   const isExpired = isPlanExpired(listing.plan_expires_at);
   const isPubliclyLive =
     isApproved && listing.status === ListingStatus.ACTIVE && !isExpired;
+  const isPaidPlan =
+    listing.plan_tier === ListingPlanTier.FEATURED ||
+    listing.plan_tier === ListingPlanTier.FEATURED_PRO;
+  const canPayNow =
+    isPaidPlan &&
+    (listing.payment_status === ListingPaymentStatus.UNPAID || listing.payment_status === ListingPaymentStatus.REJECTED);
   const hasServicesAccess =
     listing.plan?.services_limit !== undefined
       ? listing.plan.services_limit > 0
@@ -86,6 +105,42 @@ function ListingActionsCell({ listing, onDelete }: ListingActionsCellProps) {
             >
               <AlertCircle className="size-4 text-rose-600" />
               <span>View Reason</span>
+            </Button>
+          )}
+
+          {/* View Payment Rejection Reason */}
+          {isPaymentRejected && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setMenuOpen(false);
+                setIsPaymentReasonOpen(true);
+              }}
+              className="w-full justify-start font-semibold gap-2 h-9 px-2 hover:bg-rose-50 hover:text-rose-700 text-rose-600 transition-all text-xs cursor-pointer"
+            >
+              <AlertCircle className="size-4 text-rose-600" />
+              <span>Payment Reason</span>
+            </Button>
+          )}
+
+          {/* Complete / Retry Payment for Unpaid / Rejected Paid listings */}
+          {canPayNow && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setMenuOpen(false);
+                onCompletePayment(listing);
+              }}
+              className="w-full justify-start font-semibold gap-2 h-9 px-2 hover:bg-amber-50 hover:text-amber-700 text-amber-600 transition-all text-xs cursor-pointer"
+            >
+              <CreditCard className="size-4 text-amber-600" />
+              <span>
+                {listing.payment_status === ListingPaymentStatus.REJECTED
+                  ? "Retry Payment"
+                  : "Complete Payment"}
+              </span>
             </Button>
           )}
 
@@ -179,6 +234,7 @@ function ListingActionsCell({ listing, onDelete }: ListingActionsCellProps) {
           onOpenChange={setIsReasonOpen}
           title="Rejection Reason"
           description={`Admin feedback for ${listing.name}`}
+          maxWidth="sm:max-w-xl"
           headerIcon={<AlertCircle className="w-5 h-5 text-rose-600" />}
           footer={
             <div className="flex items-center justify-end w-full">
@@ -204,6 +260,70 @@ function ListingActionsCell({ listing, onDelete }: ListingActionsCellProps) {
           </div>
         </Modal>
       )}
+
+      {/* Payment Rejection Reason Modal */}
+      {isPaymentRejected && (
+        <Modal
+          open={isPaymentReasonOpen}
+          onOpenChange={setIsPaymentReasonOpen}
+          title="Payment Rejection Reason"
+          description={`Admin feedback for ${listing.name} Payment`}
+          maxWidth="sm:max-w-xl"
+          headerIcon={<AlertCircle className="w-5 h-5 text-rose-600" />}
+          footer={
+            <div className="flex items-center justify-end gap-2 w-full">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsPaymentReasonOpen(false)}
+                className="h-9 px-4 rounded-[10px] text-xs font-semibold cursor-pointer"
+              >
+                Close
+              </Button>
+              {canPayNow && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setIsPaymentReasonOpen(false);
+                    onCompletePayment(listing);
+                  }}
+                  className="h-9 px-4 rounded-[10px] text-xs font-semibold cursor-pointer"
+                >
+                  Retry Payment
+                </Button>
+              )}
+            </div>
+          }
+        >
+          {isRejectedPaymentLoading ? (
+            <div className="py-6">
+              <Loader size="sm" text="Loading payment reason..." />
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {rejectedPayment?.transaction_id && (
+                <div className="text-xs text-slate-600">
+                  Submitted UTR:{" "}
+                  <span className="font-mono font-bold text-slate-900">
+                    {rejectedPayment.transaction_id}
+                  </span>
+                </div>
+              )}
+              <div className="bg-rose-50/80 border border-rose-200/80 rounded-xl p-4 text-xs text-rose-900 leading-relaxed">
+                <span className="font-bold block text-rose-950 mb-1">
+                  Reason for Payment Rejection:
+                </span>
+                <p className="text-rose-800">
+                  {rejectedPayment?.rejection_reason ||
+                    "No specific reason provided."}
+                </p>
+              </div>
+            </div>
+          )}
+        </Modal>
+      )}
     </div>
   );
 }
@@ -219,6 +339,7 @@ interface MyListingsTableProps {
   togglingId?: string | null;
   onToggleActive: (listing: ListingWithRelations) => void;
   onDelete: (listing: ListingWithRelations) => void;
+  onCompletePayment: (listing: ListingWithRelations) => void;
 }
 
 export function MyListingsTable({
@@ -232,6 +353,7 @@ export function MyListingsTable({
   togglingId,
   onToggleActive,
   onDelete,
+  onCompletePayment,
 }: MyListingsTableProps) {
   const columns = useMemo<ColumnDef<ListingWithRelations>[]>(
     () => [
@@ -417,6 +539,49 @@ export function MyListingsTable({
         },
       },
       {
+        id: "payment_status",
+        header: "Payment Status",
+        cell: ({ row }) => {
+          const listing = row.original;
+          if (listing.plan_tier === ListingPlanTier.FREE || !listing.payment_status) {
+            return (
+              <span className="text-slate-400 font-bold text-sm px-2 select-none">
+                —
+              </span>
+            );
+          }
+
+          return (
+            <div className="flex items-center min-w-[100px]">
+              {listing.payment_status === ListingPaymentStatus.PAID && (
+                <Badge variant="emerald" className="gap-1 font-semibold">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                  <span>Paid</span>
+                </Badge>
+              )}
+              {listing.payment_status === ListingPaymentStatus.PENDING && (
+                <Badge variant="amber" className="gap-1 font-semibold">
+                  <Clock className="w-3 h-3 text-amber-600" />
+                  <span>Pending</span>
+                </Badge>
+              )}
+              {listing.payment_status === ListingPaymentStatus.UNPAID && (
+                <Badge variant="amber" className="gap-1 font-semibold">
+                  <AlertCircle className="w-3 h-3 text-amber-600" />
+                  <span>Unpaid</span>
+                </Badge>
+              )}
+              {listing.payment_status === ListingPaymentStatus.REJECTED && (
+                <Badge variant="rose" className="gap-1 font-semibold">
+                  <XCircle className="w-3 h-3 text-rose-600" />
+                  <span>Rejected</span>
+                </Badge>
+              )}
+            </div>
+          );
+        },
+      },
+      {
         id: "views",
         header: "Views",
         cell: ({ row }) => (
@@ -480,11 +645,15 @@ export function MyListingsTable({
         id: "actions",
         header: "Actions",
         cell: ({ row }) => (
-          <ListingActionsCell listing={row.original} onDelete={onDelete} />
+          <ListingActionsCell
+            listing={row.original}
+            onDelete={onDelete}
+            onCompletePayment={onCompletePayment}
+          />
         ),
       },
     ],
-    [currentPage, pageLimit, onToggleActive, onDelete, togglingId]
+    [currentPage, pageLimit, onToggleActive, onDelete, onCompletePayment, togglingId]
   );
 
   return (
