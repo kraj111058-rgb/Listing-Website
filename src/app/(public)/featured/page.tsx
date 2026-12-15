@@ -7,7 +7,7 @@ import {
 } from "@/components/features/featured";
 
 export const metadata: Metadata = {
-  title: "Featured Business Listings in India — Verified & Top Rated | IndianListingBucket",
+  title: "Featured Business Listings in India — Verified & Top Rated | OneListy",
   description:
     "Discover verified, top-rated featured businesses across India with reviews, contact details, photos, and direct phone links.",
 };

@@ -4,9 +4,9 @@ import { ShieldCheck, CheckCircle2, Mail, MapPin, ArrowRight } from "lucide-reac
 import { Container } from "@/components/common";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — IndianListingBucket",
+  title: "Privacy Policy — OneListy",
   description:
-    "Learn how IndianListingBucket collects, uses, and protects your personal information. Read our transparent privacy policy.",
+    "Learn how OneListy collects, uses, and protects your personal information. Read our transparent privacy policy.",
 };
 
 const quickSummary = [
@@ -135,7 +135,7 @@ export default function PrivacyPolicyPage() {
               </h2>
               <p>We use the information we collect to:</p>
               <ul className="list-disc pl-6 space-y-2 text-slate-700">
-                <li>Operate, maintain, and improve IndianListingBucket</li>
+                <li>Operate, maintain, and improve OneListy</li>
                 <li>Process and publicly display business listings and user reviews</li>
                 <li>Send transactional emails (e.g., listing approval status, password reset)</li>
                 <li>Respond to your support inquiries, requests, and feedback</li>
@@ -201,8 +201,8 @@ export default function PrivacyPolicyPage() {
               </ul>
               <p className="text-slate-600 text-sm">
                 To exercise any of these rights, contact us at{" "}
-                <a href="mailto:info@indianlistingbucket.com" className="text-indigo-600 font-bold hover:underline">
-                  info@indianlistingbucket.com
+                <a href="mailto:info@onelisty.com" className="text-indigo-600 font-bold hover:underline">
+                  info@onelisty.com
                 </a>
                 . We will respond within 30 days.
               </p>
@@ -245,7 +245,7 @@ export default function PrivacyPolicyPage() {
                 8. Children&apos;s Privacy
               </h2>
               <p>
-                IndianListingBucket is designed exclusively for business operators and users aged 18 and older. We do not knowingly collect personal data from minors. If you believe a minor has provided us with personal information, please contact us immediately for prompt deletion.
+                OneListy is designed exclusively for business operators and users aged 18 and older. We do not knowingly collect personal data from minors. If you believe a minor has provided us with personal information, please contact us immediately for prompt deletion.
               </p>
             </div>
 
@@ -271,14 +271,14 @@ export default function PrivacyPolicyPage() {
               <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-6 space-y-3 mt-4">
                 <div className="flex items-center gap-3">
                   <Mail size={18} className="text-indigo-600 shrink-0" />
-                  <a href="mailto:info@indianlistingbucket.com" className="text-indigo-600 font-bold hover:underline text-sm sm:text-base">
-                    info@indianlistingbucket.com
+                  <a href="mailto:info@onelisty.com" className="text-indigo-600 font-bold hover:underline text-sm sm:text-base">
+                    info@onelisty.com
                   </a>
                 </div>
                 <div className="flex items-center gap-3">
                   <MapPin size={18} className="text-indigo-600 shrink-0" />
                   <span className="text-slate-700 text-sm sm:text-base">
-                    IndianListingBucket, Indore, Madhya Pradesh, India 452001
+                    OneListy, Indore, Madhya Pradesh, India 452001
                   </span>
                 </div>
               </div>

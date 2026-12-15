@@ -84,7 +84,7 @@ export default function MarqueeCategories() {
         </div>
 
         <p className="text-xs text-slate-500 mt-3 font-normal leading-relaxed">
-          IndianListingBucket is India&apos;s premier{" "}
+          OneListy is India&apos;s premier{" "}
           <strong className="text-slate-700 font-bold">business listing website</strong> — one of the top{" "}
           <strong className="text-slate-700 font-bold">business listing sites in India</strong> covering 500+ cities and 25+ categories.
         </p>

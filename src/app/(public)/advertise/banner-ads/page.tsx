@@ -8,9 +8,9 @@ import {
 import { Sparkles, BarChart2, ShieldCheck, Clock } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Custom Banner Advertising — High Impact Display Ads | IndianListingBucket",
+  title: "Custom Banner Advertising — High Impact Display Ads | OneListy",
   description:
-    "Promote your business with targeted banner ad placements on IndianListingBucket. Choose Header, Footer, Sidebar, or Blog banner positions with custom dimensions.",
+    "Promote your business with targeted banner ad placements on OneListy. Choose Header, Footer, Sidebar, or Blog banner positions with custom dimensions.",
 };
 
 export default function BannerAdsPage() {

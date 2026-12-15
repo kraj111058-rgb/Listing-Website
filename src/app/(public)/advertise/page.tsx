@@ -7,9 +7,9 @@ import {
 } from "@/components/features/advertise";
 
 export const metadata: Metadata = {
-  title: "Advertise With Us — Business Promotion & Featured Listings | IndianListingBucket",
+  title: "Advertise With Us — Business Promotion & Featured Listings | OneListy",
   description:
-    "Promote your business on IndianListingBucket. Reach thousands of local customers across India with Featured Listings and targeted banner advertising packages.",
+    "Promote your business on OneListy. Reach thousands of local customers across India with Featured Listings and targeted banner advertising packages.",
 };
 
 export default function AdvertisePage() {

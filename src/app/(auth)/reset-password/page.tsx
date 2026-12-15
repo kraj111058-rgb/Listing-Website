@@ -3,7 +3,7 @@ import { ResetPasswordForm } from "@/components/features/auth";
 
 export const metadata: Metadata = {
   title: "Reset Password",
-  description: "Set a new password for your IndianListingBucket account.",
+  description: "Set a new password for your OneListy account.",
 };
 
 export default function ResetPasswordPage() {

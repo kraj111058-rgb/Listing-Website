@@ -87,7 +87,7 @@ export default function Header() {
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.06)]">
         <Container>
           <div className="flex items-center justify-between h-20 gap-4">
-            {/* Brand Logo: IndianListingBucket */}
+            {/* Brand Logo: OneListy */}
             <Link href="/" className="flex items-center gap-1.75 shrink-0 group">
               <Image
                 src="/images/brand-logo-header.svg"

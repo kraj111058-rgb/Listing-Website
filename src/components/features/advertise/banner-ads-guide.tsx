@@ -101,11 +101,11 @@ export function BannerAdsGuide() {
         </p>
         <div className="flex flex-col gap-2.5 text-xs sm:text-sm">
           <Link
-            href="mailto:advertise@indianlistingbucket.com"
+            href="mailto:info@onelisty.com"
             className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-white/10 hover:bg-white/15 border border-white/15 text-white font-medium transition-colors text-center"
           >
             <Mail size={14} className="text-indigo-300 shrink-0" />
-            <span>advertise@indianlistingbucket.com</span>
+            <span>info@onelisty.com</span>
           </Link>
           <Link
             href="tel:+919876543210"

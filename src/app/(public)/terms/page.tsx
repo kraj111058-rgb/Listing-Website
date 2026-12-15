@@ -4,9 +4,9 @@ import { FileText, CheckCircle2, XCircle, Mail, MapPin, ArrowRight } from "lucid
 import { Container } from "@/components/common";
 
 export const metadata: Metadata = {
-  title: "Terms of Service — IndianListingBucket",
+  title: "Terms of Service — OneListy",
   description:
-    "Read the terms and conditions governing the use of IndianListingBucket free business directory platform.",
+    "Read the terms and conditions governing the use of OneListy free business directory platform.",
 };
 
 const keyPoints = [
@@ -58,7 +58,7 @@ export default function TermsOfServicePage() {
           </h1>
 
           <p className="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed font-medium mb-4">
-            Please read these terms carefully before using IndianListingBucket. By
+            Please read these terms carefully before using OneListy. By
             using our platform, you agree to these terms.
           </p>
 
@@ -116,12 +116,12 @@ export default function TermsOfServicePage() {
                 1. Acceptance of Terms
               </h2>
               <p>
-                By accessing, browsing, or using IndianListingBucket (&quot;Website&quot;, &quot;Platform&quot;, &quot;we&quot;, &quot;us&quot;, &quot;our&quot;), you acknowledge that you have read, understood, and agree to be legally bound by these Terms of Service. If you do not agree to these terms, you must discontinue using the platform immediately.
+                By accessing, browsing, or using OneListy (&quot;Website&quot;, &quot;Platform&quot;, &quot;we&quot;, &quot;us&quot;, &quot;our&quot;), you acknowledge that you have read, understood, and agree to be legally bound by these Terms of Service. If you do not agree to these terms, you must discontinue using the platform immediately.
               </p>
               <p className="text-slate-600 text-sm">
                 For grievances or inquiries, contact us at{" "}
-                <a href="mailto:info@indianlistingbucket.com" className="text-indigo-600 font-bold hover:underline">
-                  info@indianlistingbucket.com
+                <a href="mailto:info@onelisty.com" className="text-indigo-600 font-bold hover:underline">
+                  info@onelisty.com
                 </a>
                 .
               </p>
@@ -133,7 +133,7 @@ export default function TermsOfServicePage() {
                 2. Registration
               </h2>
               <p>
-                By creating an account on IndianListingBucket, you certify that all information you provide is true, accurate, current, and complete. You are responsible for maintaining the confidentiality of your account credentials and for all activities under your account.
+                By creating an account on OneListy, you certify that all information you provide is true, accurate, current, and complete. You are responsible for maintaining the confidentiality of your account credentials and for all activities under your account.
               </p>
               <p>
                 We reserve the right to deny access or terminate accounts without prior notice if we detect fraudulent activity, unauthorized profile transfers, or violation of these terms. You must be at least 18 years old to register.
@@ -146,7 +146,7 @@ export default function TermsOfServicePage() {
                 3. License
               </h2>
               <p>
-                IndianListingBucket grants you a personal, non-exclusive, non-transferable, revocable license to access and use the platform strictly in accordance with these Terms of Service for personal or internal business discovery purposes.
+                OneListy grants you a personal, non-exclusive, non-transferable, revocable license to access and use the platform strictly in accordance with these Terms of Service for personal or internal business discovery purposes.
               </p>
             </div>
 
@@ -156,7 +156,7 @@ export default function TermsOfServicePage() {
                 4. Copyright &amp; No Retransmission of Information
               </h2>
               <p>
-                All content, website architecture, logos, UI designs, and database compilations on IndianListingBucket are the proprietary intellectual property of IndianListingBucket and protected under Indian copyright and trademark laws.
+                All content, website architecture, logos, UI designs, and database compilations on OneListy are the proprietary intellectual property of OneListy and protected under Indian copyright and trademark laws.
               </p>
               <p>
                 You may not scrape, harvest, reproduce, resell, redistribute, or mirror any content, directory listings, or database records from this platform without our explicit prior written consent.
@@ -169,7 +169,7 @@ export default function TermsOfServicePage() {
                 5. Content Disclaimer
               </h2>
               <p>
-                Business listings, contact numbers, prices, descriptions, and media are submitted directly by third-party business owners and users. While we strive to verify listings, IndianListingBucket does not warrant or guarantee the accuracy, completeness, or quality of any third-party content.
+                Business listings, contact numbers, prices, descriptions, and media are submitted directly by third-party business owners and users. While we strive to verify listings, OneListy does not warrant or guarantee the accuracy, completeness, or quality of any third-party content.
               </p>
             </div>
 
@@ -237,7 +237,7 @@ export default function TermsOfServicePage() {
                 10. Links to Third Party Sites
               </h2>
               <p>
-                IndianListingBucket contains outbound links to third-party business websites. We do not endorse, supervise, or assume responsibility for the content, privacy practices, or commercial transactions conducted on external websites.
+                OneListy contains outbound links to third-party business websites. We do not endorse, supervise, or assume responsibility for the content, privacy practices, or commercial transactions conducted on external websites.
               </p>
             </div>
 
@@ -247,7 +247,7 @@ export default function TermsOfServicePage() {
                 11. Reviews &amp; User Content
               </h2>
               <p>
-                Users may post ratings and reviews based on authentic customer experiences. We prohibit fake, paid, or malicious reviews. IndianListingBucket reserves the right to moderate or remove reviews that violate community standards.
+                Users may post ratings and reviews based on authentic customer experiences. We prohibit fake, paid, or malicious reviews. OneListy reserves the right to moderate or remove reviews that violate community standards.
               </p>
             </div>
 
@@ -257,10 +257,10 @@ export default function TermsOfServicePage() {
                 12. Disclaimers &amp; Limitation of Liability
               </h2>
               <p>
-                The platform is provided on an &quot;AS IS&quot; and &quot;AS AVAILABLE&quot; basis without warranties of any kind. Under no circumstances shall IndianListingBucket or its operators be liable for any indirect, incidental, or consequential damages resulting from platform use.
+                The platform is provided on an &quot;AS IS&quot; and &quot;AS AVAILABLE&quot; basis without warranties of any kind. Under no circumstances shall OneListy or its operators be liable for any indirect, incidental, or consequential damages resulting from platform use.
               </p>
               <p className="text-sm">
-                In all events, our total cumulative liability shall not exceed the total fees paid by you to IndianListingBucket during the twelve (12) months preceding the claim.
+                In all events, our total cumulative liability shall not exceed the total fees paid by you to OneListy during the twelve (12) months preceding the claim.
               </p>
             </div>
 
@@ -280,7 +280,7 @@ export default function TermsOfServicePage() {
                 14. Terms &amp; Conditions Changes
               </h2>
               <p>
-                We reserve the right to revise or update these Terms of Service at our sole discretion at any time. Continued use of IndianListingBucket after changes are posted constitutes your binding acceptance of the updated terms.
+                We reserve the right to revise or update these Terms of Service at our sole discretion at any time. Continued use of OneListy after changes are posted constitutes your binding acceptance of the updated terms.
               </p>
             </div>
 
@@ -296,14 +296,14 @@ export default function TermsOfServicePage() {
               <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-6 space-y-3 mt-4">
                 <div className="flex items-center gap-3">
                   <Mail size={18} className="text-indigo-600 shrink-0" />
-                  <a href="mailto:info@indianlistingbucket.com" className="text-indigo-600 font-bold hover:underline text-sm sm:text-base">
-                    info@indianlistingbucket.com
+                  <a href="mailto:info@onelisty.com" className="text-indigo-600 font-bold hover:underline text-sm sm:text-base">
+                    info@onelisty.com
                   </a>
                 </div>
                 <div className="flex items-center gap-3">
                   <MapPin size={18} className="text-indigo-600 shrink-0" />
                   <span className="text-slate-700 text-sm sm:text-base">
-                    IndianListingBucket, Indore, Madhya Pradesh, India 452001
+                    OneListy, Indore, Madhya Pradesh, India 452001
                   </span>
                 </div>
               </div>

@@ -5,7 +5,7 @@ import { Loader } from "@/components/common";
 
 export const metadata: Metadata = {
   title: "Login",
-  description: "Sign in to your IndianListingBucket account.",
+  description: "Sign in to your OneListy account.",
 };
 
 export default function LoginPage() {

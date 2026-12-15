@@ -6,9 +6,9 @@ import {
 } from "@/components/features/contact";
 
 export const metadata: Metadata = {
-  title: "Contact Us — Get in Touch | IndianListingBucket",
+  title: "Contact Us — Get in Touch | OneListy",
   description:
-    "Have a question about your business listing, need support, or want to partner with us? Reach out to IndianListingBucket — we'd love to hear from you.",
+    "Have a question about your business listing, need support, or want to partner with us? Reach out to OneListy — we'd love to hear from you.",
 };
 
 export default function ContactPage() {

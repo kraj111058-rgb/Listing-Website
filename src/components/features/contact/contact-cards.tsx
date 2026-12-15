@@ -19,10 +19,10 @@ export function ContactCards() {
                 EMAIL US
               </span>
               <Link
-                href="mailto:info@indianlistingbucket.com"
+                href="mailto:info@onelisty.com"
                 className="text-slate-900 font-bold text-base sm:text-[1.05rem] hover:text-indigo-600 transition-colors block"
               >
-                info@indianlistingbucket.com
+                info@onelisty.com
               </Link>
               <p className="text-slate-500 text-xs mt-1 font-medium">
                 We reply within 24 hours

@@ -7,7 +7,7 @@ const STEPS = [
   {
     step: "01",
     title: "Add Your Business",
-    desc: "Start your journey with IndianListingBucket today! Quick OTP verification in seconds.",
+    desc: "Start your journey with OneListy today! Quick OTP verification in seconds.",
     icon: FileText,
     shapeBg: "bg-[#EAE4F8]",
     iconColor: "text-[#3B1C6E]",
@@ -27,7 +27,7 @@ const STEPS = [
   {
     step: "03",
     title: "Get Listed & Discovered",
-    desc: "Get verified and listed within 24 hours. Your business growth begins with IndianListingBucket.",
+    desc: "Get verified and listed within 24 hours. Your business growth begins with OneListy.",
     icon: UserCheck,
     shapeBg: "bg-[#FDD9DF]",
     iconColor: "text-[#E11D48]",

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Add New Business Listing",
-  description: "Add your business in 5 easy steps on IndianListingBucket.",
+  description: "Add your business in 5 easy steps on OneListy.",
 };
 
 export default async function CreateListingPage({

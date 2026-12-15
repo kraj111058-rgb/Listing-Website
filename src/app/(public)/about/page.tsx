@@ -8,9 +8,9 @@ import {
 } from "@/components/features/about";
 
 export const metadata: Metadata = {
-  title: "About Us — India's Premier Business Listing Directory | IndianListingBucket",
+  title: "About Us — India's Premier Business Listing Directory | OneListy",
   description:
-    "Learn about IndianListingBucket, India's most trusted free business listing platform connecting local businesses with millions of customers across 500+ cities and 28 states.",
+    "Learn about OneListy, India's most trusted free business listing platform connecting local businesses with millions of customers across 500+ cities and 28 states.",
 };
 
 export default function AboutPage() {

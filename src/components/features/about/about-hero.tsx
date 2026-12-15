@@ -24,7 +24,7 @@ export function AboutHero() {
         </h1>
 
         <p className="text-white/90 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed font-medium">
-          IndianListingBucket connects millions of customers with the best local
+          OneListy connects millions of customers with the best local
           businesses across every corner of India.
         </p>
       </Container>

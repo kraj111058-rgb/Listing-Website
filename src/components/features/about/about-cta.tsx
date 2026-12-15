@@ -18,7 +18,7 @@ export function AboutCta() {
         </h2>
 
         <p className="text-white/90 text-base sm:text-lg max-w-xl mx-auto font-medium leading-relaxed">
-          Join thousands of businesses already on IndianListingBucket. It&apos;s free to get started.
+          Join thousands of businesses already on OneListy. It&apos;s free to get started.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">

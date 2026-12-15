@@ -85,8 +85,8 @@ export default function Footer() {
             {/* Email Pill Box */}
             <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900/50 border border-slate-800/80 text-slate-300 text-sm">
               <Mail className="w-4 h-4 text-indigo-400 shrink-0" />
-              <a href="mailto:info@indianlistingbucket.com" className="hover:text-white transition-colors">
-                info@indianlistingbucket.com
+              <a href="mailto:info@onelisty.com" className="hover:text-white transition-colors">
+                info@onelisty.com
               </a>
             </div>
 
@@ -94,7 +94,7 @@ export default function Footer() {
             <div className="flex items-center gap-2.5">
               {/* Facebook */}
               <Link
-                href="https://facebook.com/indianlistingbucket"
+                href="https://facebook.com/onelisty"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Facebook"
@@ -108,7 +108,7 @@ export default function Footer() {
 
               {/* Instagram */}
               <Link
-                href="https://instagram.com/indianlistingbucket"
+                href="https://instagram.com/onelisty"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram"
@@ -122,7 +122,7 @@ export default function Footer() {
 
               {/* Twitter / X */}
               <Link
-                href="https://twitter.com/indianlistingbucket"
+                href="https://twitter.com/onelisty"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Twitter"
@@ -136,7 +136,7 @@ export default function Footer() {
 
               {/* LinkedIn */}
               <Link
-                href="https://linkedin.com/company/indianlistingbucket"
+                href="https://linkedin.com/company/onelisty"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="LinkedIn"

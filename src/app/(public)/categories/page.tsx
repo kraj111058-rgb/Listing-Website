@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { CategoriesContent } from "@/components/features/categories";
 
 export const metadata: Metadata = {
-  title: "Business Categories in India — Browse All Business Types | IndianListingBucket",
+  title: "Business Categories in India — Browse All Business Types | OneListy",
   description:
-    "Explore 25+ business categories on IndianListingBucket. Find restaurants, doctors, IT companies, real estate agents & more local businesses across India. Free business listing directory.",
+    "Explore 25+ business categories on OneListy. Find restaurants, doctors, IT companies, real estate agents & more local businesses across India. Free business listing directory.",
   keywords: [
     "business categories india",
     "business listing categories",

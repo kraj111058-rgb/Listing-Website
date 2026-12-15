@@ -4,8 +4,8 @@ import { ArrowLeft } from "lucide-react";
 
 export const metadata: Metadata = {
   title: {
-    template: "%s | IndianListingBucket",
-    default: "Sign in, Register | IndianListingBucket",
+    template: "%s | OneListy",
+    default: "Sign in, Register | OneListy",
   },
 };
 

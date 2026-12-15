@@ -28,7 +28,7 @@ export function AboutStory() {
 
             <div className="space-y-4 text-muted-foreground text-base leading-relaxed">
               <p>
-                IndianListingBucket was born from a simple frustration — finding a trustworthy
+                OneListy was born from a simple frustration — finding a trustworthy
                 local business in India was harder than it should be. Yellow pages were
                 outdated. Google results were cluttered. Local word-of-mouth wasn&apos;t enough.
               </p>

@@ -32,7 +32,7 @@ export default function GrowthCta() {
             </h2>
 
             <p className="text-slate-600 text-lg mb-8 max-w-xl mx-auto lg:mx-0 leading-relaxed font-medium">
-              Join a thriving community of successful businesses on IndianListingBucket. Create your free profile today and start connecting with new local customers instantly.
+              Join a thriving community of successful businesses on OneListy. Create your free profile today and start connecting with new local customers instantly.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
@@ -65,7 +65,7 @@ export default function GrowthCta() {
                     </div>
                     <div>
                       <h4 className="font-bold text-sm text-white">Growth Analytics</h4>
-                      <p className="text-xs text-slate-400">Live IndianListingBucket Network</p>
+                      <p className="text-xs text-slate-400">Live OneListy Network</p>
                     </div>
                   </div>
                   <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">

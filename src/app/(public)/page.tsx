@@ -11,7 +11,7 @@ import {
 } from "@/components/features/home";
 
 export const metadata = {
-  title: "Business Listing Sites in India — Free Business Directory | IndianListingBucket",
+  title: "Business Listing Sites in India — Free Business Directory | OneListy",
   description: "Find & list local businesses across India. Browse verified business listings, reviews & ratings. India's most trusted free business listing website covering 500+ cities.",
 };
 

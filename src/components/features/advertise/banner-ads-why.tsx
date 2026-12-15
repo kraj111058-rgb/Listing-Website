@@ -39,7 +39,7 @@ export function BannerAdsWhy() {
         </div>
         <div>
           <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            Why Banner Ads on IndianListingBucket?
+            Why Banner Ads on OneListy?
           </h3>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
             Boost brand credibility and direct traffic with strategic display advertising
