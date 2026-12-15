@@ -1,6 +1,6 @@
 "use client";
 
-import { Layout, HelpCircle, Mail, Phone } from "lucide-react";
+import { HelpCircle, Layout, Mail } from "lucide-react";
 import Link from "next/link";
 
 const placementDetails = [
@@ -102,17 +102,10 @@ export function BannerAdsGuide() {
         <div className="flex flex-col gap-2.5 text-xs sm:text-sm">
           <Link
             href="mailto:info@onelisty.com"
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-white/10 hover:bg-white/15 border border-white/15 text-white font-medium transition-colors text-center"
-          >
-            <Mail size={14} className="text-indigo-300 shrink-0" />
-            <span>info@onelisty.com</span>
-          </Link>
-          <Link
-            href="tel:+919876543210"
             className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition-colors text-center shadow-xs"
           >
-            <Phone size={14} className="shrink-0" />
-            <span>Call: +91 98765 43210</span>
+            <Mail size={16} className="shrink-0" />
+            <span>Email Our Advertising Team</span>
           </Link>
         </div>
       </div>

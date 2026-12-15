@@ -39,16 +39,11 @@ export function ContactCards() {
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
                 OUR OFFICE
               </span>
-              <a
-                href="https://maps.google.com/?q=Indore,India"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-slate-900 font-bold text-base sm:text-[1.05rem] hover:text-amber-600 transition-colors block"
-              >
-                Indore, Madhya Pradesh
-              </a>
+              <p className="text-slate-900 font-bold text-base sm:text-[1.05rem]">
+                Katargam, Surat, Gujarat
+              </p>
               <p className="text-slate-500 text-xs mt-1 font-medium">
-                India 452001
+                India – 395004
               </p>
             </div>
           </div>
