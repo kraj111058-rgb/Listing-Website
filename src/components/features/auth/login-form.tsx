@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { InputWithLabel, Loader } from "@/components/common";
 import { loginFormSchema, type LoginFormValues } from "@/schemas";
+import { getSafeRedirectPath } from "@/lib/utils";
 import { useLogin, useResendVerification } from "@/services/auth";
 import { AuthCardContainer } from "./auth-card-container";
 
@@ -46,7 +47,7 @@ export function LoginForm() {
     setUnconfirmedEmail(null);
     login(data, {
       onSuccess: () => {
-        const redirectTo = searchParams.get("redirectTo") || "/dashboard";
+        const redirectTo = getSafeRedirectPath(searchParams.get("redirectTo"));
         router.push(redirectTo);
       },
       onError: (err) => {

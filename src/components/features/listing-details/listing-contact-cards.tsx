@@ -24,9 +24,9 @@ export function ListingContactCards({ listing }: ListingContactCardsProps) {
   return (
     <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-[0_4px_24px_rgba(0,0,0,0.04)] space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-bold text-lg text-slate-900 tracking-tight">
+        <h2 className="font-bold text-lg text-slate-900 tracking-tight">
           Contact Business
-        </h3>
+        </h2>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

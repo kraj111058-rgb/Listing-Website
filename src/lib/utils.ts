@@ -47,3 +47,22 @@ export function isPlanExpired(planExpiresAt?: string | null): boolean {
   const expiresTime = new Date(planExpiresAt).getTime();
   return !Number.isNaN(expiresTime) && expiresTime <= Date.now();
 }
+
+/**
+ * Ensures redirect targets stay strictly internal to prevent open-redirect attacks.
+ */
+export function getSafeRedirectPath(
+  target: string | null | undefined,
+  fallback = "/dashboard"
+): string {
+  const trimmed = target?.trim();
+  if (
+    !trimmed ||
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/\\")
+  ) {
+    return fallback;
+  }
+  return trimmed;
+}
