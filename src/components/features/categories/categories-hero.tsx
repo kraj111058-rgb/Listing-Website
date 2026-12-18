@@ -36,7 +36,7 @@ export function CategoriesHero({
 
         {/* Subtitle */}
         <p className="text-indigo-100 text-sm sm:text-base md:text-lg max-w-xl mx-auto mb-8 leading-relaxed font-normal">
-          Discover thousands of verified local businesses across India, organised by 25+ business categories.
+          Discover verified local businesses across India, organised by industry and service categories.
         </p>
 
         {/* Search Bar */}

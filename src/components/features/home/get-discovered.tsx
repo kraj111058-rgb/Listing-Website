@@ -44,8 +44,10 @@ export default function GetDiscovered() {
   const isHoldRef = useRef(false);
   const curIdxRef = useRef(0);
 
-  isHoldRef.current = isHold;
-  curIdxRef.current = activeIdx;
+  useEffect(() => {
+    isHoldRef.current = isHold;
+    curIdxRef.current = activeIdx;
+  }, [isHold, activeIdx]);
 
   // Auto-cycle through feature nodes every 3 seconds when not hovered
   useEffect(() => {
@@ -195,7 +197,7 @@ export default function GetDiscovered() {
             <div className="card-floating bg-white rounded-2xl sm:rounded-3xl p-3 sm:p-3.5 text-left shadow-[0_20px_50px_rgba(79,45,224,0.25)] border border-[#e6e3fb] pointer-events-auto">
               {/* Top Ribbon */}
               <span className="absolute -top-2.5 -right-2 bg-gradient-to-r from-[#4f2de0] to-[#d946ef] text-white text-[9px] sm:text-[10px] font-extrabold px-2.5 py-0.5 rounded-full shadow-md shadow-indigo-500/30 whitespace-nowrap">
-                FREE · ₹200
+                FREE LISTING
               </span>
 
               {/* Banner Placeholder Bar */}

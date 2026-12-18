@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/common";
+import { buildBreadcrumbSchema, buildPageMetadata } from "@/lib/seo";
 import { CategoriesContent } from "@/components/features/categories";
 
-export const metadata: Metadata = {
-  title: "Business Categories in India — Browse All Business Types | OneListy",
+export const metadata: Metadata = buildPageMetadata({
+  title: "All Business Categories in India | OneListy",
   description:
-    "Explore 25+ business categories on OneListy. Find restaurants, doctors, IT companies, real estate agents & more local businesses across India. Free business listing directory.",
+    "Explore all business categories across India: restaurants, healthcare, real estate, IT, education and more. Find trusted local businesses in your city.",
+  path: "/categories",
   keywords: [
     "business categories india",
     "business listing categories",
@@ -14,8 +17,18 @@ export const metadata: Metadata = {
     "free business listing sites in india",
     "indian business directory",
   ],
-};
+});
+
+const breadcrumbSchema = buildBreadcrumbSchema([
+  { name: "Home", path: "/" },
+  { name: "Categories", path: "/categories" },
+]);
 
 export default function CategoriesPage() {
-  return <CategoriesContent />;
+  return (
+    <>
+      <JsonLd data={breadcrumbSchema} />
+      <CategoriesContent />
+    </>
+  );
 }

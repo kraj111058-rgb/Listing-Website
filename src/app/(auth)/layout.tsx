@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { NOINDEX_ROBOTS } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: {
     template: "%s | OneListy",
     default: "Sign in, Register | OneListy",
   },
+  description:
+    "Sign in or create a free OneListy account to list and manage your business.",
+  robots: NOINDEX_ROBOTS,
 };
 
 export default function AuthLayout({

@@ -1,10 +1,17 @@
-import { cache } from "react";
+import { JsonLd } from "@/components/common";
+import { BlogDetailView } from "@/components/features/blog-details";
+import {
+  INDEX_FOLLOW_ROBOTS,
+  NOINDEX_ROBOTS,
+  SEO_CONFIG,
+  buildBreadcrumbSchema,
+} from "@/lib/seo";
+import { blogService } from "@/services/blog";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { blogService } from "@/services/blog";
-import { BlogDetailView } from "@/components/features/blog-details";
+import { cache } from "react";
 
-interface   BlogPostPageProps {
+interface BlogPostPageProps {
   params: Promise<{
     slug: string;
   }>;
@@ -25,6 +32,7 @@ export async function generateMetadata({
     return {
       title: "Article Not Found | OneListy",
       description: "The requested article could not be found.",
+      robots: NOINDEX_ROBOTS,
     };
   }
 
@@ -36,6 +44,7 @@ export async function generateMetadata({
     title,
     description,
     keywords: post.meta_keywords ?? undefined,
+    robots: INDEX_FOLLOW_ROBOTS,
     alternates: {
       canonical: url,
     },
@@ -99,22 +108,32 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       jobTitle: post.author_role ?? undefined,
     },
     publisher: {
+      "@id": `${SEO_CONFIG.siteUrl}/#organization`,
       "@type": "Organization",
-      name: "OneListy",
+      name: SEO_CONFIG.siteName,
+      logo: {
+        "@type": "ImageObject",
+        url: `${SEO_CONFIG.siteUrl}${SEO_CONFIG.defaultImage}`,
+      },
     },
     mainEntityOfPage: {
       "@type": "WebPage",
-      "@id": `/blog/${post.slug}`,
+      "@id": `${SEO_CONFIG.siteUrl}/blog/${post.slug}`,
     },
     keywords: post.meta_keywords ?? undefined,
   };
 
+  const breadcrumbSchema = buildBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Blog", path: "/blog" },
+    { name: post.title, path: `/blog/${post.slug}` },
+  ]);
+
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
+      <JsonLd data={breadcrumbSchema} />
+
       <BlogDetailView post={post} relatedPosts={relatedPosts} />
     </>
   );

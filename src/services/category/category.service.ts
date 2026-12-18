@@ -1,14 +1,25 @@
-import { CategorySortBy, CategoryStatus, SortOrder } from "@/enums";
+import {
+  CategorySortBy,
+  CategoryStatus,
+  ListingApprovalStatus,
+  ListingStatus,
+  SortOrder,
+} from "@/enums";
 import { supabase, SUPABASE_CONSTANTS } from "@/lib/supabase";
 import type { CategoryData, CategoryQueryParams, CategoryResponse } from "./category.types";
 
 export const categoryService = {
-  // 1. Get all active categories for public website (ordered by name) with optional DB search
+  // 1. Get all active categories for public website (ordered by name) with live listing counts
   getActiveCategories: async (params?: CategoryQueryParams): Promise<CategoryResponse> => {
+    const nowIso = new Date().toISOString();
+
     let query = supabase
       .from(SUPABASE_CONSTANTS.DB_TABLES.CATEGORIES)
-      .select("*")
-      .eq("status", CategoryStatus.ACTIVE);
+      .select("*, listings(count)")
+      .eq("status", CategoryStatus.ACTIVE)
+      .eq("listings.approval_status", ListingApprovalStatus.APPROVED)
+      .eq("listings.status", ListingStatus.ACTIVE)
+      .gt("listings.plan_expires_at", nowIso);
 
     if (params?.search?.trim()) {
       const cleanSearch = params.search.replace(/[,()]/g, "").trim();
@@ -37,11 +48,16 @@ export const categoryService = {
 
   // 2. Get single category by slug (for category detail / directory page)
   getCategoryBySlug: async (slug: string): Promise<CategoryData> => {
+    const nowIso = new Date().toISOString();
+
     const { data, error } = await supabase
       .from(SUPABASE_CONSTANTS.DB_TABLES.CATEGORIES)
-      .select("*")
+      .select("*, listings(count)")
       .eq("slug", slug)
       .eq("status", CategoryStatus.ACTIVE)
+      .eq("listings.approval_status", ListingApprovalStatus.APPROVED)
+      .eq("listings.status", ListingStatus.ACTIVE)
+      .gt("listings.plan_expires_at", nowIso)
       .maybeSingle();
 
     if (error) throw new Error(error.message);

@@ -128,7 +128,7 @@ export interface MyListingStatsResponse {
   expiredOrExpiringCount: number;
 }
 
-export type PublicListingSortBy = "newest" | "rating" | "reviews" | "views";
+export type PublicListingSortBy = "newest" | "rating" | "reviews" | "views" | "featured";
 
 export interface PublicListingsQueryParams extends PaginationParams {
   search?: string;

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ListingServicesManagerView } from "@/components/features/dashboard/listing-services-manager";
 
 export const metadata: Metadata = {
-  title: "Manage Services & Products | Dashboard",
+  title: "Manage Services & Products",
   description:
     "Add, edit, and organize services and products for your featured business listing on OneListy.",
 };

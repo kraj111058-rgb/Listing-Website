@@ -7,7 +7,7 @@ const STEPS = [
   {
     step: "01",
     title: "Add Your Business",
-    desc: "Start your journey with OneListy today! Quick OTP verification in seconds.",
+    desc: "Start your journey with OneListy today! Create your free account in seconds.",
     icon: FileText,
     shapeBg: "bg-[#EAE4F8]",
     iconColor: "text-[#3B1C6E]",

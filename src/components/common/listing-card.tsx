@@ -2,7 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ListingApprovalStatus } from "@/enums";
+import { ListingApprovalStatus, ListingPlanTier } from "@/enums";
 import { cn } from "@/lib/utils";
 import {
   isListingFeatured,
@@ -11,15 +11,13 @@ import {
 } from "@/services/listing";
 import {
   ArrowRight,
-  Clock,
-  Crown,
   Eye,
   MapPin,
-  ShieldCheck,
   Star,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { ListingCardBadges } from "./listing-card-badges";
 
 interface ListingCardProps {
   item: ListingWithRelations;
@@ -29,6 +27,7 @@ interface ListingCardProps {
 export function ListingCard({ item, className }: ListingCardProps) {
   const isVerified = item.approval_status === ListingApprovalStatus.APPROVED;
   const isFeatured = isListingFeatured(item.plan_tier);
+  const isFeaturedPro = item.plan_tier === ListingPlanTier.FEATURED_PRO;
   const isNew = isListingNew(item.created_at);
   const ratingValue = Number(item.rating ?? 0);
   const reviewsCount = Number(item.reviews_count ?? 0);
@@ -39,6 +38,10 @@ export function ListingCard({ item, className }: ListingCardProps) {
     tags.length >= 2 && tags[0].length + tags[1].length <= 28;
   const shownTags = canFitTwoTags ? tags.slice(0, 2) : tags.slice(0, 1);
   const remainingTagsCount = Math.max(0, tags.length - shownTags.length);
+
+  const imageAlt = [item.name, item.category?.name, item.city?.name]
+    .filter(Boolean)
+    .join(" – ");
 
   return (
     <div
@@ -53,39 +56,18 @@ export function ListingCard({ item, className }: ListingCardProps) {
           {item.logo && (
             <Image
               src={item.logo}
-              alt={item.name}
+              alt={imageAlt}
               fill
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
               className="object-cover group-hover:scale-105 transition-transform duration-500"
             />
           )}
-          <div className="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5">
-            {isVerified && (
-              <Badge
-                variant="emerald"
-                className="bg-emerald-500 hover:bg-emerald-500 text-white border-0 text-xs font-bold flex items-center gap-1 shadow-sm rounded-full px-2.5 py-1"
-              >
-                <ShieldCheck size={14} /> <span>Verified</span>
-              </Badge>
-            )}
-            {isFeatured && (
-              <Badge className="bg-amber-400 hover:bg-amber-400 text-slate-950 border-0 text-xs font-bold flex items-center gap-1 shadow-sm rounded-full px-2.5 py-1">
-                <Crown size={14} className="fill-slate-950 text-slate-950" />{" "}
-                <span>Featured</span>
-              </Badge>
-            )}
-          </div>
-          {isNew && (
-            <div className="absolute top-3 right-3 z-10">
-              <Badge
-                variant="outline"
-                className="bg-white/95 backdrop-blur-xs text-xs font-bold text-slate-800 shadow-xs flex items-center gap-1 rounded-full px-2.5 py-1 border-slate-200"
-              >
-                <Clock size={12} className="text-indigo-600" />
-                <span>New</span>
-              </Badge>
-            </div>
-          )}
+          <ListingCardBadges
+            isVerified={isVerified}
+            isFeatured={isFeatured}
+            isFeaturedPro={isFeaturedPro}
+            isNew={isNew}
+          />
         </div>
 
         {/* Info */}

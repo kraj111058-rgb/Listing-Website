@@ -1,31 +1,64 @@
 "use client";
 
+import { useState } from "react";
 import { Container } from "@/components/common";
+import { usePublicListings } from "@/services/listing";
+import { FeaturedHero } from "./featured-hero";
 import { FeaturedList } from "./featured-list";
 import { FeaturedSidebar } from "./featured-sidebar";
-import { featuredListings, type ListingItem } from "@/data";
+import { FeaturedBottomCta } from "./featured-bottom-cta";
 
-interface FeaturedContentProps {
-  items?: ListingItem[];
-}
+const ITEMS_PER_PAGE = 6;
 
-export function FeaturedContent({ items = featuredListings }: FeaturedContentProps) {
+export function FeaturedContent() {
+  const [page, setPage] = useState(1);
+
+  const { data: featuredResponse, isLoading } = usePublicListings({
+    page,
+    pageLimit: ITEMS_PER_PAGE,
+    featuredOnly: true,
+    sortBy: "featured",
+  });
+
+  const items = featuredResponse?.data ?? [];
+  const totalCount = featuredResponse?.total ?? 0;
+  const totalPages = featuredResponse?.totalPages ?? 0;
+  const currentPage =
+    totalPages > 0 ? Math.min(page, totalPages) : page;
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
-    <section className="py-12 md:py-16">
-      <Container>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left 70% Column: Featured Listings Cards & Pagination */}
-          <main className="lg:col-span-8">
-            <FeaturedList items={items} />
-          </main>
+    <div className="w-full flex flex-col">
+      <FeaturedHero totalCount={totalCount} isLoading={isLoading} />
 
-          {/* Right 30% Column: Sticky Spotlight & Category Widget */}
-          <div className="lg:col-span-4 lg:sticky lg:top-24">
-            <FeaturedSidebar />
+      <section className="py-12 md:py-16">
+        <Container>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Left Column: Featured Listings Cards & Pagination */}
+            <main className="lg:col-span-8">
+              <FeaturedList
+                items={items}
+                isLoading={isLoading}
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+              />
+            </main>
+
+            {/* Right Column: Sticky Spotlight & Category Widget */}
+            <div className="lg:col-span-4 lg:sticky lg:top-24">
+              <FeaturedSidebar />
+            </div>
           </div>
-        </div>
-      </Container>
-    </section>
+        </Container>
+      </section>
+
+      <FeaturedBottomCta />
+    </div>
   );
 }
 

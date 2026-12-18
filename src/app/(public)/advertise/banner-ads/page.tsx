@@ -1,21 +1,30 @@
-import type { Metadata } from "next";
-import { Container, AppBreadcrumb } from "@/components/common";
+import { AppBreadcrumb, Container, JsonLd } from "@/components/common";
 import {
   BannerAdsForm,
   BannerAdsGuide,
   BannerAdsWhy,
 } from "@/components/features/advertise";
-import { Sparkles, BarChart2, ShieldCheck, Clock } from "lucide-react";
+import { buildBreadcrumbSchema, buildPageMetadata } from "@/lib/seo";
+import { BarChart2, Clock, ShieldCheck, Sparkles } from "lucide-react";
+import type { Metadata } from "next";
 
-export const metadata: Metadata = {
-  title: "Custom Banner Advertising — High Impact Display Ads | OneListy",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Banner Advertising – Custom Display Ads | OneListy",
   description:
-    "Promote your business with targeted banner ad placements on OneListy. Choose Header, Footer, Sidebar, or Blog banner positions with custom dimensions.",
-};
+    "Promote your business with targeted Header, Footer, Sidebar, or Blog banner ad placements across India on OneListy.",
+  path: "/advertise/banner-ads",
+});
+
+const breadcrumbSchema = buildBreadcrumbSchema([
+  { name: "Home", path: "/" },
+  { name: "Advertise", path: "/advertise" },
+  { name: "Custom Banner Ads", path: "/advertise/banner-ads" },
+]);
 
 export default function BannerAdsPage() {
   return (
     <div className="w-full min-h-screen bg-slate-50/60 pb-20 pt-8 sm:pt-10">
+      <JsonLd data={breadcrumbSchema} />
       <Container>
         {/* Breadcrumb Navigation */}
         <div className="mb-6">

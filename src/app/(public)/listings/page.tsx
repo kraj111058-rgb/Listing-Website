@@ -1,11 +1,14 @@
+import { JsonLd } from "@/components/common";
+import { ListingsContent } from "@/components/features/listings";
+import { buildBreadcrumbSchema, buildPageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ListingsContent } from "@/components/features/listings";
 
-export const metadata: Metadata = {
-  title: "Business Listings in India — Free Local Business Directory | OneListy",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Business Listings in India – Search by City & Category | OneListy",
   description:
-    "Browse verified business listings in India. Find top restaurants, doctors, IT services, real estate, hotels, and local businesses across Indian cities with direct contact details.",
+    "Search verified business listings across India. Filter by city and category, compare ratings and contact businesses directly.",
+  path: "/listings",
   keywords: [
     "business listing india",
     "business listing website",
@@ -14,29 +17,21 @@ export const metadata: Metadata = {
     "indian business directory",
     "OneListy",
   ],
-  alternates: {
-    canonical: "/listings",
-  },
-  openGraph: {
-    title: "Business Listings in India — Free Local Business Directory | OneListy",
-    description:
-      "Browse verified business listings in India. Find top restaurants, doctors, IT services, real estate, hotels, and local businesses across Indian cities with direct contact details.",
-    type: "website",
-    url: "/listings",
-    siteName: "OneListy",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Business Listings in India — Free Local Business Directory | OneListy",
-    description:
-      "Browse verified business listings in India. Find top restaurants, doctors, IT services, real estate, hotels, and local businesses across Indian cities with direct contact details.",
-  },
-};
+});
+
+const breadcrumbSchema = buildBreadcrumbSchema([
+  { name: "Home", path: "/" },
+  { name: "Listings", path: "/listings" },
+]);
 
 export default function ListingsPage() {
   return (
-    <Suspense fallback={null}>
-      <ListingsContent />
-    </Suspense>
+    <>
+      <JsonLd data={breadcrumbSchema} />
+
+      <Suspense fallback={null}>
+        <ListingsContent />
+      </Suspense>
+    </>
   );
 }

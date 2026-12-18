@@ -15,7 +15,7 @@ export interface CategoryData {
   status: CategoryStatus;
   created_at: string;
   updated_at: string;
-  listings_count?: number;
+  listings?: { count: number }[];
 }
 
 export type CategoryResponse = CategoryData[];

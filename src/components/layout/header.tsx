@@ -76,7 +76,7 @@ export default function Header() {
               </Link>
               <span className="text-slate-600">|</span>
               <span className="text-emerald-400 font-semibold flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4" /> 100% Verified Directory
+                <ShieldCheck className="w-4.25 h-4.25" /> Verified Business Directory
               </span>
             </div>
           </div>

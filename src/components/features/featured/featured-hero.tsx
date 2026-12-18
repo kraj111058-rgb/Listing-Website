@@ -1,14 +1,15 @@
 "use client";
 
+import { AppBreadcrumb, Container } from "@/components/common";
+import { Crown, Star } from "lucide-react";
 import Link from "next/link";
-import { Star, Crown } from "lucide-react";
-import { Container, AppBreadcrumb } from "@/components/common";
 
 interface FeaturedHeroProps {
   totalCount: number;
+  isLoading?: boolean;
 }
 
-export function FeaturedHero({ totalCount }: FeaturedHeroProps) {
+export function FeaturedHero({ totalCount, isLoading = false }: FeaturedHeroProps) {
   return (
     <section className="pt-8 pb-6 bg-white border-b border-slate-100">
       <Container>
@@ -31,9 +32,14 @@ export function FeaturedHero({ totalCount }: FeaturedHeroProps) {
               <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
                 Featured Businesses
               </h1>
-              <p className="text-slate-500 text-sm font-medium mt-0.5">
-                {totalCount} premium businesses found
-              </p>
+              {isLoading ? (
+                <span className="inline-block h-4 w-44 bg-slate-200/70 rounded animate-pulse mt-1" />
+              ) : (
+                <p className="text-slate-500 text-sm font-medium mt-0.5">
+                  {totalCount} premium{" "}
+                  {totalCount === 1 ? "business" : "businesses"} found
+                </p>
+              )}
             </div>
           </div>
 

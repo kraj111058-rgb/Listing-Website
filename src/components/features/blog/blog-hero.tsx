@@ -64,7 +64,7 @@ export function BlogHero({
 
           {/* Subtitle */}
           <p className="text-slate-300 text-sm sm:text-base md:text-lg font-normal leading-relaxed max-w-2xl mx-auto">
-            Practical strategies, business directory tips, and local ranking guides to help you attract more customers across 500+ Indian cities.
+            Practical strategies, business directory tips, and local ranking guides to help you attract more customers across Indian cities.
           </p>
 
           {/* Search Box */}

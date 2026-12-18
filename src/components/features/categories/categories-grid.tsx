@@ -30,8 +30,9 @@ export function CategoriesGrid({
               className="flex flex-col items-center justify-center px-4 py-5 bg-white rounded-xl border border-slate-100 shadow-[0_4px_24px_rgba(0,0,0,0.06)] animate-pulse"
             >
               <div className="size-11 sm:size-12 bg-slate-200 rounded-xl mb-2.5" />
-              <div className="h-3.5 bg-slate-200 rounded w-16 mb-1.5" />
-              <div className="h-2.5 bg-slate-100 rounded w-10" />
+              <div className="h-3.5 bg-slate-200 rounded w-16" />
+              {/* Uncomment when category listing counts are re-enabled:
+              <div className="h-2.5 bg-slate-100 rounded w-10 mt-1.5" /> */}
             </div>
           ))}
         </div>
@@ -92,9 +93,11 @@ export function CategoriesGrid({
             <p className="text-xs sm:text-sm font-semibold text-slate-700 group-hover:text-indigo-600 transition-colors text-center leading-tight line-clamp-2">
               {cat.name}
             </p>
+            {/* Uncomment to display live category listing counts once volume grows:
             <span className="mt-1.5 text-[11px] font-medium text-slate-400 group-hover:text-indigo-500 transition-colors">
-              {cat.listings_count ?? 0} listings
-            </span>
+              {cat.listings?.[0]?.count ?? 0}{" "}
+              {(cat.listings?.[0]?.count ?? 0) === 1 ? "listing" : "listings"}
+            </span> */}
           </Link>
         ))}
       </div>

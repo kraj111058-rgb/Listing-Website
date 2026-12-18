@@ -43,8 +43,8 @@ export function BlogDetailSidebar({ currentSlug }: BlogDetailSidebarProps) {
           </h3>
 
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-normal">
-            Join 5,000+ verified businesses across India. Get instant OTP
-            verification, high local reach, and a free do-follow backlink.
+            Create your free OneListy profile, build customer trust with a
+            verified badge, and reach local buyers across India.
           </p>
 
           <Button

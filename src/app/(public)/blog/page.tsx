@@ -1,28 +1,25 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/common";
+import { buildBreadcrumbSchema, buildPageMetadata } from "@/lib/seo";
 import { BlogContent } from "@/components/features/blog";
 
-export const metadata: Metadata = {
-  title: "Business Growth & Local SEO Blog — Free Guides & Tips | OneListy",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Business Listing & Local SEO Blog | OneListy",
   description:
-    "Read actionable local SEO guides, business directory listing tips, citation strategies, and digital marketing insights to grow your business across India.",
-  alternates: {
-    canonical: "/blog",
-  },
-  openGraph: {
-    title: "Business Growth & Local SEO Blog — Free Guides & Tips | OneListy",
-    description:
-      "Read actionable local SEO guides, business directory listing tips, citation strategies, and digital marketing insights to grow your business across India.",
-    type: "website",
-    url: "/blog",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Business Growth & Local SEO Blog — Free Guides & Tips | OneListy",
-    description:
-      "Read actionable local SEO guides, business directory listing tips, citation strategies, and digital marketing insights to grow your business across India.",
-  },
-};
+    "Practical guides on business listings, local SEO, Google Business Profile and growing your business online in India.",
+  path: "/blog",
+});
+
+const breadcrumbSchema = buildBreadcrumbSchema([
+  { name: "Home", path: "/" },
+  { name: "Blog", path: "/blog" },
+]);
 
 export default function BlogPage() {
-  return <BlogContent />;
+  return (
+    <>
+      <JsonLd data={breadcrumbSchema} />
+      <BlogContent />
+    </>
+  );
 }

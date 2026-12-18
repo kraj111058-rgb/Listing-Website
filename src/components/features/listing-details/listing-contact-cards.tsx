@@ -117,7 +117,7 @@ export function ListingContactCards({ listing }: ListingContactCardsProps) {
           <Link
             href={websiteUrl}
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noopener noreferrer nofollow"
             className="flex items-center gap-3.5 p-4 rounded-2xl bg-slate-50 border border-slate-200/90 hover:bg-indigo-50/60 hover:border-indigo-200 transition-all group"
           >
             <div className="w-11 h-11 rounded-xl bg-slate-800 text-white flex items-center justify-center shrink-0 shadow-xs group-hover:bg-indigo-600 transition-colors">

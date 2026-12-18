@@ -7,7 +7,7 @@ const whyFeatures = [
     icon: Eye,
     iconBg: "bg-blue-50 border-blue-100 text-blue-600",
     title: "High-Traffic Impressions",
-    desc: "Reach 50,000+ verified monthly local buyers, entrepreneurs, and service seekers looking for trusted businesses.",
+    desc: "Put your brand in front of active local buyers, entrepreneurs, and service seekers across India.",
   },
   {
     icon: Target,

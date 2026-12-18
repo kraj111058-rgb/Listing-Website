@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { Crown, Sparkles, CheckCircle2, ArrowRight } from "lucide-react";
-import { useActiveCategories } from "@/services/category";
 import { CategorySortBy, SortOrder } from "@/enums";
+import { useActiveCategories } from "@/services/category";
+import { ArrowRight, CheckCircle2, Crown, Sparkles } from "lucide-react";
+import Link from "next/link";
 
 export function FeaturedSidebar() {
   const { data: categories = [], isLoading } = useActiveCategories({
@@ -41,11 +41,11 @@ export function FeaturedSidebar() {
             </li>
             <li className="flex items-center gap-2">
               <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
-              <span>Dofollow SEO backlinks</span>
+              <span>Priority placement &amp; Featured badge</span>
             </li>
             <li className="flex items-center gap-2">
               <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
-              <span>Starting at just ₹99 / forever</span>
+              <span>Affordable featured plans from ₹199</span>
             </li>
           </ul>
 

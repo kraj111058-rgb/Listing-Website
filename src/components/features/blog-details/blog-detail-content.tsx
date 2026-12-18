@@ -60,9 +60,9 @@ export function BlogDetailContent({ post }: BlogDetailContentProps) {
           </h3>
 
           <p className="text-slate-300 text-sm sm:text-base max-w-xl leading-relaxed">
-            Join 5,000+ local businesses. Complete instant OTP registration,
-            gain a free do-follow backlink, and get discovered by thousands of
-            customers.
+            Create your free business profile in minutes, get verified by our
+            team, showcase your services, and connect directly with local
+            customers across India.
           </p>
 
           <div className="pt-2 flex items-center gap-3.5 flex-wrap">

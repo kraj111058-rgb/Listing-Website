@@ -1,4 +1,4 @@
-import { LocationStatus } from "@/enums";
+import { ListingApprovalStatus, ListingStatus, LocationStatus } from "@/enums";
 import { supabase, SUPABASE_CONSTANTS } from "@/lib/supabase";
 import type { CityData, CityResponse, StateData, StateResponse } from "./location.types";
 
@@ -15,12 +15,17 @@ export const locationService = {
     return (data as StateData[]) || [];
   },
 
-  // 2. Get all active cities with state relation
+  // 2. Get all active cities with state relation and live listing counts
   getActiveCities: async (): Promise<CityResponse> => {
+    const nowIso = new Date().toISOString();
+
     const { data, error } = await supabase
       .from(SUPABASE_CONSTANTS.DB_TABLES.CITIES)
-      .select("*, state:states!cities_state_id_fkey(*)")
+      .select("*, state:states!cities_state_id_fkey(*), listings(count)")
       .eq("status", LocationStatus.ACTIVE)
+      .eq("listings.approval_status", ListingApprovalStatus.APPROVED)
+      .eq("listings.status", ListingStatus.ACTIVE)
+      .gt("listings.plan_expires_at", nowIso)
       .order("name", { ascending: true });
 
     if (error) throw new Error(error.message);
@@ -29,11 +34,16 @@ export const locationService = {
 
   // 3. Get active cities by state code (e.g. "GJ", "MH")
   getCitiesByStateCode: async (stateCode: string): Promise<CityResponse> => {
+    const nowIso = new Date().toISOString();
+
     const { data, error } = await supabase
       .from(SUPABASE_CONSTANTS.DB_TABLES.CITIES)
-      .select("*, state:states!cities_state_id_fkey(*)")
+      .select("*, state:states!cities_state_id_fkey(*), listings(count)")
       .eq("state_code", stateCode)
       .eq("status", LocationStatus.ACTIVE)
+      .eq("listings.approval_status", ListingApprovalStatus.APPROVED)
+      .eq("listings.status", ListingStatus.ACTIVE)
+      .gt("listings.plan_expires_at", nowIso)
       .order("name", { ascending: true });
 
     if (error) throw new Error(error.message);
@@ -42,11 +52,16 @@ export const locationService = {
 
   // 4. Get city by slug (e.g. "rajkot", "ahmedabad")
   getCityBySlug: async (slug: string): Promise<CityData> => {
+    const nowIso = new Date().toISOString();
+
     const { data, error } = await supabase
       .from(SUPABASE_CONSTANTS.DB_TABLES.CITIES)
-      .select("*, state:states!cities_state_id_fkey(*)")
+      .select("*, state:states!cities_state_id_fkey(*), listings(count)")
       .eq("slug", slug)
       .eq("status", LocationStatus.ACTIVE)
+      .eq("listings.approval_status", ListingApprovalStatus.APPROVED)
+      .eq("listings.status", ListingStatus.ACTIVE)
+      .gt("listings.plan_expires_at", nowIso)
       .maybeSingle();
 
     if (error) throw new Error(error.message);

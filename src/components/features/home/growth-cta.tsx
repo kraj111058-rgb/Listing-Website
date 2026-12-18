@@ -77,7 +77,7 @@ export default function GrowthCta() {
                   <div className="bg-slate-800/90 p-4 rounded-2xl border border-slate-700/80">
                     <div className="flex items-center gap-1.5 text-emerald-400 text-sm font-bold">
                       <TrendingUp size={16} />
-                      <span>+320%</span>
+                      <span>Direct</span>
                     </div>
                     <div className="text-xs text-slate-400 mt-1 font-medium">Customer Inquiries</div>
                   </div>
@@ -85,9 +85,9 @@ export default function GrowthCta() {
                   <div className="bg-slate-800/90 p-4 rounded-2xl border border-slate-700/80">
                     <div className="flex items-center gap-1.5 text-indigo-400 text-sm font-bold">
                       <Users size={16} />
-                      <span>500+</span>
+                      <span>Pan-India</span>
                     </div>
-                    <div className="text-xs text-slate-400 mt-1 font-medium">Cities Reach</div>
+                    <div className="text-xs text-slate-400 mt-1 font-medium">City Discovery</div>
                   </div>
                 </div>
 
@@ -95,8 +95,8 @@ export default function GrowthCta() {
                   <div className="flex items-center gap-2.5">
                     <CheckCircle2 size={18} className="text-emerald-400" />
                     <div>
-                      <div className="text-xs font-bold text-white">Instant Verified Badge</div>
-                      <div className="text-[10px] text-indigo-300">Boosts Customer Trust by 4.8x</div>
+                      <div className="text-xs font-bold text-white">Verified Business Badge</div>
+                      <div className="text-[10px] text-indigo-300">Builds Customer Trust Locally</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-0.5 text-amber-400">

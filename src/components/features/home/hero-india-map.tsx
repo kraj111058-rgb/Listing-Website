@@ -288,7 +288,7 @@ export function HeroIndiaMap({ onSelectCity }: HeroIndiaMapProps) {
         </div>
 
         <div className="mt-1.5 sm:mt-2 inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[8.5px] sm:text-[9.5px] font-bold">
-          <CheckCircle2 size={10} className="text-emerald-600 shrink-0" />
+          <CheckCircle2 size={12} className="text-emerald-600 shrink-0" />
           <span>Verified Business</span>
         </div>
       </div>
@@ -300,7 +300,7 @@ export function HeroIndiaMap({ onSelectCity }: HeroIndiaMapProps) {
         </div>
         <div>
           <div className="flex items-center gap-1 sm:gap-1.5 leading-none">
-            <span className="text-xs sm:text-base font-black text-slate-900">5,000+</span>
+            <span className="text-xs sm:text-base font-black text-slate-900">Pan-India</span>
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
           </div>
           <div className="text-[9px] sm:text-[10px] font-bold text-slate-500 tracking-tight mt-0.5">
@@ -312,15 +312,15 @@ export function HeroIndiaMap({ onSelectCity }: HeroIndiaMapProps) {
       {/* Bottom-Right Card: Compact rounded-xl, clear text, perfectly positioned */}
       <div className="absolute bottom-2 sm:bottom-4 right-0 sm:right-1 z-30 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-xl p-1.5 sm:p-2 px-2.5 sm:px-3 shadow-md shadow-slate-200/60 flex items-center gap-2 sm:gap-2.5 animate-float-delayed hover:shadow-lg transition-all">
         <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
-          <ShieldCheck size={15} strokeWidth={2.5} />
+          <ShieldCheck size={18} strokeWidth={2.5} />
         </div>
         <div>
           <div className="text-[11px] sm:text-sm font-black text-slate-900 leading-none">
-            500+ Cities
+            All Major Cities
           </div>
           <div className="text-[9px] sm:text-[10px] font-bold text-emerald-600 mt-0.5 flex items-center gap-1">
-            <CheckCircle2 size={10} className="shrink-0" />
-            <span>100% Verified</span>
+            <CheckCircle2 size={12} className="shrink-0" />
+            <span>Verified Profiles</span>
           </div>
         </div>
       </div>

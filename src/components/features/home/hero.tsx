@@ -50,15 +50,16 @@ export default function Hero() {
             </div>
 
             <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-[3.6rem] font-black text-slate-900 tracking-tight leading-[1.14] mb-6">
-              Discover &amp; <br />
-              Connect with <br />
+              Find &amp; List <br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600">
                 Local Businesses
-              </span>
+              </span>{" "}
+              <br />
+              Across India
             </h1>
 
             <p className="text-slate-600 text-lg md:text-xl mb-8 max-w-xl mx-auto lg:mx-0 font-medium leading-relaxed">
-              Explore verified restaurants, doctors, services, and local businesses across 500+ Indian cities. Everything you need, right in your neighborhood.
+              Search verified restaurants, doctors, hotels, IT firms and coaching centers by city. List your business free on OneListy and get discovered by local customers.
             </p>
 
             {/* Search Box */}

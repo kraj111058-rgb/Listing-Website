@@ -456,6 +456,11 @@ export const listingService = {
     }
 
     switch (sortBy) {
+      case "featured":
+        query = query
+          .order("plan_tier", { ascending: false })
+          .order("created_at", { ascending: false });
+        break;
       case "rating":
         query = query
           .order("rating", { ascending: false })

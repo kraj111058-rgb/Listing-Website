@@ -1,8 +1,14 @@
-import { cache } from "react";
-import type { Metadata } from "next";
-import { Suspense } from "react";
+import { JsonLd } from "@/components/common";
 import { ListingDetailContent } from "@/components/features/listing-details";
+import {
+  buildBreadcrumbSchema,
+  INDEX_FOLLOW_ROBOTS,
+  NOINDEX_ROBOTS,
+  SEO_CONFIG,
+} from "@/lib/seo";
 import { listingService, normalizeExternalUrl } from "@/services/listing";
+import type { Metadata } from "next";
+import { cache, Suspense } from "react";
 
 interface PageProps {
   params: Promise<{
@@ -24,7 +30,7 @@ export async function generateMetadata({
     return {
       title: "Listing Not Found | OneListy",
       description: "The requested business listing could not be found on OneListy.",
-      robots: { index: false, follow: false },
+      robots: NOINDEX_ROBOTS,
     };
   }
 
@@ -37,6 +43,7 @@ export async function generateMetadata({
     title,
     description,
     keywords,
+    robots: INDEX_FOLLOW_ROBOTS,
     alternates: {
       canonical: url,
     },
@@ -70,7 +77,6 @@ export default async function ListingDetailPage({ params }: PageProps) {
 
   const sameAs = listing
     ? [
-      normalizeExternalUrl(listing.website),
       normalizeExternalUrl(listing.facebook),
       normalizeExternalUrl(listing.instagram),
       normalizeExternalUrl(listing.twitter),
@@ -79,8 +85,9 @@ export default async function ListingDetailPage({ params }: PageProps) {
     ].filter(Boolean)
     : [];
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") || "";
-  const listingUrl = listing ? `${baseUrl}/listings/${listing.slug}` : "";
+  const listingUrl = listing
+    ? `${SEO_CONFIG.siteUrl}/listings/${listing.slug}`
+    : "";
 
   const jsonLd = listing
     ? {
@@ -120,14 +127,26 @@ export default async function ListingDetailPage({ params }: PageProps) {
     }
     : null;
 
+  const breadcrumbSchema = listing
+    ? buildBreadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: "Listings", path: "/listings" },
+        ...(listing.category?.slug
+          ? [
+              {
+                name: listing.category.name,
+                path: `/listings?category=${listing.category.slug}`,
+              },
+            ]
+          : []),
+        { name: listing.name, path: `/listings/${listing.slug}` },
+      ])
+    : null;
+
   return (
     <>
-      {jsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-      )}
+      {jsonLd && <JsonLd data={jsonLd} />}
+      {breadcrumbSchema && <JsonLd data={breadcrumbSchema} />}
       <Suspense fallback={null}>
         <ListingDetailContent listing={listing} />
       </Suspense>

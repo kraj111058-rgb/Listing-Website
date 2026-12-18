@@ -1,21 +1,30 @@
-import type { Metadata } from "next";
+import { JsonLd } from "@/components/common";
 import {
+  AboutCta,
   AboutHero,
   AboutStats,
   AboutStory,
   AboutValues,
-  AboutCta,
 } from "@/components/features/about";
+import { buildBreadcrumbSchema, buildPageMetadata } from "@/lib/seo";
+import type { Metadata } from "next";
 
-export const metadata: Metadata = {
-  title: "About Us — India's Premier Business Listing Directory | OneListy",
+export const metadata: Metadata = buildPageMetadata({
+  title: "About OneListy – India's Business Directory",
   description:
-    "Learn about OneListy, India's most trusted free business listing platform connecting local businesses with millions of customers across 500+ cities and 28 states.",
-};
+    "OneListy helps Indian businesses get discovered online and helps customers find trusted local services in their city.",
+  path: "/about",
+});
+
+const breadcrumbSchema = buildBreadcrumbSchema([
+  { name: "Home", path: "/" },
+  { name: "About Us", path: "/about" },
+]);
 
 export default function AboutPage() {
   return (
     <div className="w-full flex flex-col">
+      <JsonLd data={breadcrumbSchema} />
       {/* 1. Hero Section */}
       <AboutHero />
 

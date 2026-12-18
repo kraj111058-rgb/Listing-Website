@@ -29,7 +29,8 @@ export default function BrowseCity() {
                   className="flex items-center justify-between px-4.5 py-4 bg-white rounded-xl border border-slate-200/80 shadow-2xs animate-pulse"
                 >
                   <div className="h-4 bg-slate-200 rounded w-24" />
-                  <div className="h-4 bg-slate-100 rounded w-8" />
+                  {/* Uncomment when city listing counts are re-enabled:
+                  <div className="h-4 bg-slate-100 rounded w-8" /> */}
                 </div>
               ))
             : cities.map((city) => (
@@ -41,11 +42,12 @@ export default function BrowseCity() {
                   <span className="text-sm font-bold text-slate-800 group-hover:text-indigo-600 transition-colors truncate">
                     {city.name}
                   </span>
-                  {typeof city.listings_count === "number" && city.listings_count > 0 && (
+                  {/* Uncomment to display live city listing counts once volume grows:
+                  {(city.listings?.[0]?.count ?? 0) > 0 && (
                     <span className="text-[11px] font-bold text-slate-500 bg-slate-100 group-hover:bg-indigo-100 group-hover:text-indigo-700 px-2.5 py-0.5 rounded-md transition-colors shrink-0 ml-2">
-                      {city.listings_count}
+                      {city.listings?.[0]?.count ?? 0}
                     </span>
-                  )}
+                  )} */}
                 </Link>
               ))}
         </div>

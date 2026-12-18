@@ -24,8 +24,8 @@ export function AboutHero() {
         </h1>
 
         <p className="text-white/90 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed font-medium">
-          OneListy connects millions of customers with the best local
-          businesses across every corner of India.
+          OneListy helps customers discover and connect with trusted local
+          businesses across India.
         </p>
       </Container>
     </section>
