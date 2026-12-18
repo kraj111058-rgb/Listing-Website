@@ -134,7 +134,7 @@ export function ListingDetailContent({ listing }: ListingDetailContentProps) {
           {/* Main Left Column (approx. 70% width on desktop) */}
           <main className="w-full lg:w-[70%] min-w-0 space-y-6">
             {/* 1. Header Card (Stays prominent at top of business details) */}
-            <ListingDetailHeader listing={listing} />
+            <ListingDetailHeader listing={listing} views={currentViews} />
 
             {/* 2. Navigation Tabs */}
             <Tabs
