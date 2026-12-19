@@ -4,17 +4,16 @@ import {
   LegalSectionCard,
   type LegalTocItem,
 } from "@/components/features/legal";
-import { buildBreadcrumbSchema, buildPageMetadata } from "@/lib/seo";
+import { buildBreadcrumbSchema, buildDynamicMetadata } from "@/lib/seo";
 import { ArrowRight, CheckCircle2, Mail, MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Privacy Policy & User Data Protection | OneListy",
-  description:
-    "How OneListy collects, stores, and safeguards personal and business listing information, including user privacy rights, security, and cookies.",
-  path: "/privacy",
-});
+export const revalidate = 60;
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildDynamicMetadata("/privacy");
+}
 
 const quickSummary = [
   "We collect only the information necessary to operate and improve our platform.",

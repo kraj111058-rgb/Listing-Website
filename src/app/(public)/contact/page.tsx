@@ -4,15 +4,14 @@ import {
   ContactFormSection,
   ContactHero,
 } from "@/components/features/contact";
-import { buildBreadcrumbSchema, buildPageMetadata } from "@/lib/seo";
+import { buildBreadcrumbSchema, buildDynamicMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Contact Us | OneListy",
-  description:
-    "Questions about listings, verification or advertising? Contact the OneListy team. We reply within 24 hours.",
-  path: "/contact",
-});
+export const revalidate = 60;
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildDynamicMetadata("/contact");
+}
 
 const breadcrumbSchema = buildBreadcrumbSchema([
   { name: "Home", path: "/" },

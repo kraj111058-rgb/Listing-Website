@@ -4,16 +4,15 @@ import {
   BannerAdsGuide,
   BannerAdsWhy,
 } from "@/components/features/advertise";
-import { buildBreadcrumbSchema, buildPageMetadata } from "@/lib/seo";
+import { buildBreadcrumbSchema, buildDynamicMetadata } from "@/lib/seo";
 import { BarChart2, Clock, ShieldCheck, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Banner Advertising – Custom Display Ads | OneListy",
-  description:
-    "Promote your business with targeted Header, Footer, Sidebar, or Blog banner ad placements across India on OneListy.",
-  path: "/advertise/banner-ads",
-});
+export const revalidate = 60;
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildDynamicMetadata("/advertise/banner-ads");
+}
 
 const breadcrumbSchema = buildBreadcrumbSchema([
   { name: "Home", path: "/" },

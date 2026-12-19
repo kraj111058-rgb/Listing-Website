@@ -6,15 +6,14 @@ import {
   AboutStory,
   AboutValues,
 } from "@/components/features/about";
-import { buildBreadcrumbSchema, buildPageMetadata } from "@/lib/seo";
+import { buildBreadcrumbSchema, buildDynamicMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "About OneListy – India's Business Directory",
-  description:
-    "OneListy helps Indian businesses get discovered online and helps customers find trusted local services in their city.",
-  path: "/about",
-});
+export const revalidate = 60;
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildDynamicMetadata("/about");
+}
 
 const breadcrumbSchema = buildBreadcrumbSchema([
   { name: "Home", path: "/" },

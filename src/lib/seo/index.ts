@@ -4,6 +4,7 @@ export {
   INDEX_FOLLOW_ROBOTS,
   NOINDEX_ROBOTS,
   buildPageMetadata,
+  buildDynamicMetadata,
   type BuildPageMetadataProps,
 } from "./seo-metadata";
 

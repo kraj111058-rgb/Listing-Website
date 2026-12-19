@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/common";
-import { buildPageMetadata, buildWebSiteSchema } from "@/lib/seo";
+import { buildDynamicMetadata, buildWebSiteSchema } from "@/lib/seo";
 import { 
   Hero, 
   GetDiscovered, 
@@ -13,12 +13,11 @@ import {
   MarqueeCategories
 } from "@/components/features/home";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Free Business Listing Site in India | OneListy",
-  description:
-    "List your business free and find verified local businesses across India. Browse restaurants, doctors, hotels and services by city on OneListy.",
-  path: "/",
-});
+export const revalidate = 60;
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildDynamicMetadata("/");
+}
 
 const webSiteSchema = buildWebSiteSchema();
 

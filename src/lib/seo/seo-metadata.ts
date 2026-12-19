@@ -1,5 +1,7 @@
+import { seoService } from "@/services/seo";
 import type { Metadata } from "next";
-import { SEO_CONFIG } from "./seo-config";
+import { cache } from "react";
+import { SEO_CONFIG, STATIC_PAGE_SEO_FALLBACK } from "./seo-config";
 
 export const INDEX_FOLLOW_ROBOTS: NonNullable<Metadata["robots"]> = {
   index: true,
@@ -28,6 +30,10 @@ export interface BuildPageMetadataProps {
   image?: string;
   imageAlt?: string;
 }
+
+const getCachedSeoByPath = cache(async (path: string) => {
+  return seoService.getSeoByPath(path);
+});
 
 /**
  * Builds consistent SEO metadata (title, description, keywords, robots,
@@ -76,4 +82,23 @@ export function buildPageMetadata({
       images: [image],
     },
   };
+}
+
+/**
+ * Fetches dynamic SEO metadata from Supabase (public.seo_pages) by route path.
+ */
+export async function buildDynamicMetadata(path: string): Promise<Metadata> {
+  const dbSeo = await getCachedSeoByPath(path);
+  const fallback = STATIC_PAGE_SEO_FALLBACK[path];
+  const dbKeywords = dbSeo?.meta_keywords
+    ?.split(",")
+    .map((kw) => kw.trim())
+    .filter(Boolean);
+
+  return buildPageMetadata({
+    title: dbSeo?.meta_title || fallback?.title,
+    description: dbSeo?.meta_description || fallback?.description,
+    path,
+    keywords: dbKeywords?.length ? dbKeywords : fallback?.keywords,
+  });
 }

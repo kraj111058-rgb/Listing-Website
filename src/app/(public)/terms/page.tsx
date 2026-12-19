@@ -4,17 +4,16 @@ import {
   LegalSectionCard,
   type LegalTocItem,
 } from "@/components/features/legal";
-import { buildBreadcrumbSchema, buildPageMetadata } from "@/lib/seo";
+import { buildBreadcrumbSchema, buildDynamicMetadata } from "@/lib/seo";
 import { ArrowRight, CheckCircle2, Mail, MapPin, XCircle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Terms of Service & Business Listing Rules | OneListy",
-  description:
-    "Terms and conditions governing the use of OneListy, including business listing standards, user account responsibilities, and promotional plan policies.",
-  path: "/terms",
-});
+export const revalidate = 60;
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildDynamicMetadata("/terms");
+}
 
 const keyPoints = [
   { icon: "check", text: "You must be at least 18 years old to create an account" },
