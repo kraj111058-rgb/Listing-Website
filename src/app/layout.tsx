@@ -45,7 +45,6 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  console.log("today deployed in custom domain");
   
   return (
     <html 
