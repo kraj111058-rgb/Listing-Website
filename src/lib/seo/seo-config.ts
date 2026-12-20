@@ -11,9 +11,9 @@ export const SEO_CONFIG = {
     country: "IN",
   },
   socialLinks: [
-    "https://facebook.com/onelisty",
-    "https://instagram.com/onelisty",
-    "https://twitter.com/onelisty",
+    "https://www.facebook.com/people/One-Listy/61597522181302/",
+    "https://www.instagram.com/one.listy",
+    "https://x.com/One_Listy",
     "https://linkedin.com/company/onelisty",
   ],
   defaultTitle: "Free Business Listing Site in India | OneListy",

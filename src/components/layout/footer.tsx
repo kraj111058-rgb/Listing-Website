@@ -94,7 +94,7 @@ export default function Footer() {
             <div className="flex items-center gap-2.5">
               {/* Facebook */}
               <Link
-                href="https://facebook.com/onelisty"
+                href="https://www.facebook.com/people/One-Listy/61597522181302/"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Facebook"
@@ -108,7 +108,7 @@ export default function Footer() {
 
               {/* Instagram */}
               <Link
-                href="https://instagram.com/onelisty"
+                href="https://www.instagram.com/one.listy"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram"
@@ -122,11 +122,11 @@ export default function Footer() {
 
               {/* Twitter / X */}
               <Link
-                href="https://twitter.com/onelisty"
+                href="https://x.com/One_Listy"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Twitter"
-                title="Twitter"
+                aria-label="X (Twitter)"
+                title="X (Twitter)"
                 className="w-10 h-10 rounded-lg bg-slate-900/50 border border-slate-800/80 text-sky-400 hover:text-sky-300 hover:bg-slate-900 hover:border-slate-700 flex items-center justify-center transition-all shadow-xs hover:scale-105"
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
