@@ -32,7 +32,7 @@ export function ListingCardBadges({
           <Badge
             className={
               isFeaturedPro
-                ? "bg-purple-600 hover:bg-purple-400 text-white border-0 text-xs font-bold flex items-center gap-1 shadow-sm rounded-full px-2.5 py-1"
+                ? "bg-purple-600 hover:bg-purple-600 text-white border-0 text-xs font-bold flex items-center gap-1 shadow-sm rounded-full px-2.5 py-1"
                 : "bg-amber-400 hover:bg-amber-400 text-slate-950 border-0 text-xs font-bold flex items-center gap-1 shadow-sm rounded-full px-2.5 py-1"
             }
           >

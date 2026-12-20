@@ -2,7 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ListingApprovalStatus } from "@/enums";
+import { ListingApprovalStatus, ListingPlanTier } from "@/enums";
 import { formatDate } from "@/lib/utils";
 import {
   isListingFeatured,
@@ -37,6 +37,7 @@ export function ListingDetailHeader({
 
   const isVerified = listing.approval_status === ListingApprovalStatus.APPROVED;
   const isFeatured = isListingFeatured(listing.plan_tier);
+  const isFeaturedPro = listing.plan_tier === ListingPlanTier.FEATURED_PRO;
   const isNew = isListingNew(listing.created_at);
   const ratingValue = Number(listing.rating ?? 0);
   const reviewsCount = Number(listing.reviews_count ?? 0);
@@ -139,9 +140,22 @@ export function ListingDetailHeader({
                 </Badge>
               )}
               {isFeatured && (
-                <Badge className="bg-amber-400 hover:bg-amber-400 text-slate-950 border-0 text-xs font-bold flex items-center gap-1 shadow-sm rounded-full px-2.5 py-1">
-                  <Crown size={14} className="fill-slate-950 text-slate-950" />{" "}
-                  <span>Featured</span>
+                <Badge
+                  className={
+                    isFeaturedPro
+                      ? "bg-purple-600 hover:bg-purple-600 text-white border-0 text-xs font-bold flex items-center gap-1 shadow-sm rounded-full px-2.5 py-1"
+                      : "bg-amber-400 hover:bg-amber-400 text-slate-950 border-0 text-xs font-bold flex items-center gap-1 shadow-sm rounded-full px-2.5 py-1"
+                  }
+                >
+                  <Crown
+                    size={14}
+                    className={
+                      isFeaturedPro
+                        ? "fill-white text-white"
+                        : "fill-slate-950 text-slate-950"
+                    }
+                  />
+                  <span>{isFeaturedPro ? "Featured Pro" : "Featured"}</span>
                 </Badge>
               )}
               {isNew && (
