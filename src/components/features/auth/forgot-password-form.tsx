@@ -45,7 +45,7 @@ export function ForgotPasswordForm() {
       onSuccess: () => {
         setSubmittedEmail(data.email);
         setIsSuccess(true);
-        setCountdown(30);
+        setCountdown(60);
       },
     });
   };
@@ -56,7 +56,7 @@ export function ForgotPasswordForm() {
       { email: submittedEmail },
       {
         onSuccess: () => {
-          setCountdown(30);
+          setCountdown(60);
         },
       }
     );
