@@ -206,7 +206,7 @@ export default function Header() {
                   onClick={() => router.push("/dashboard/create-listing")}
                   className="hidden md:inline-flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white px-5 py-2.5 rounded-[10px] text-sm font-bold tracking-wide shadow-md shadow-indigo-500/25 hover:shadow-lg hover:shadow-indigo-500/35 transition-all active:scale-95 cursor-pointer h-auto border-0"
                 >
-                  <Plus className="w-4 h-4 stroke-[3]" />
+                  <Plus className="w-4 h-4 stroke-3" />
                   <span>Add Listing</span>
                 </Button>
 
@@ -344,47 +344,54 @@ export default function Header() {
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
           <div className="lg:hidden border-t border-slate-100 bg-white shadow-xl animate-in slide-in-from-top-4 duration-200">
-            <Container className="py-6 space-y-5">
-              <nav className="flex flex-col space-y-1.5 text-lg font-bold text-slate-800">
+            <Container className="py-4 sm:py-5 space-y-4">
+              <nav className="flex flex-col space-y-1 text-sm sm:text-base font-semibold text-slate-800">
+                <Link
+                  href="/about"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3.5 py-2.5 rounded-[10px] hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+                >
+                  About Us
+                </Link>
                 <Link
                   href="/listings"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-4 py-3 rounded-[10px] hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+                  className="px-3.5 py-2.5 rounded-[10px] hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
                 >
                   Browse Listings
                 </Link>
                 <Link
                   href="/categories"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-4 py-3 rounded-[10px] hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+                  className="px-3.5 py-2.5 rounded-[10px] hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
                 >
                   Categories
                 </Link>
                 <Link
                   href="/featured"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-4 py-3 rounded-[10px] hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+                  className="px-3.5 py-2.5 rounded-[10px] hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
                 >
                   Featured Listings
                 </Link>
                 <Link
                   href="/blog"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-4 py-3 rounded-[10px] hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+                  className="px-3.5 py-2.5 rounded-[10px] hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
                 >
                   Blog &amp; Guides
                 </Link>
               </nav>
 
-              <div className="pt-4 border-t border-slate-100 flex flex-col gap-3">
+              <div className="pt-3.5 border-t border-slate-100 flex flex-col gap-2.5">
                 <Button
                   onClick={() => {
                     setMobileMenuOpen(false);
                     router.push("/dashboard/create-listing");
                   }}
-                  className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white py-3.5 rounded-[10px] font-bold text-base shadow-md shadow-indigo-500/25 h-auto cursor-pointer border-0"
+                  className="w-full flex items-center justify-center gap-2 bg-linear-to-r from-indigo-600 to-fuchsia-600 text-white py-2.5 rounded-[10px] font-bold text-sm shadow-md shadow-indigo-500/25 h-auto cursor-pointer border-0"
                 >
-                  <Plus className="w-5 h-5" />
+                  <Plus className="w-4 h-4 stroke-3" />
                   <span>Add Free Listing</span>
                 </Button>
                 {isAuthenticated ? (
@@ -407,9 +414,9 @@ export default function Header() {
                           setMobileMenuOpen(false);
                           router.push("/dashboard");
                         }}
-                        className="w-full flex items-center justify-center gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground py-2.5 rounded-[10px] font-bold text-xs shadow-sm h-auto cursor-pointer"
+                        className="w-full flex items-center justify-center gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground py-2.25 rounded-[10px] font-bold text-sm shadow-sm h-auto cursor-pointer"
                       >
-                        <LayoutDashboard className="size-3.5" />
+                        <LayoutDashboard className="size-4 stroke-2.5" />
                         <span>Dashboard</span>
                       </Button>
                       <Button
@@ -418,9 +425,9 @@ export default function Header() {
                           setMobileMenuOpen(false);
                           setIsSignOutModalOpen(true);
                         }}
-                        className="w-full flex items-center justify-center gap-1.5 border border-rose-200 text-rose-600 hover:bg-rose-50 py-2.5 rounded-[10px] font-bold text-xs h-auto cursor-pointer"
+                        className="w-full flex items-center justify-center gap-1.5 border border-rose-200 text-rose-600 hover:bg-rose-50 py-2.25 rounded-[10px] font-bold text-sm h-auto cursor-pointer"
                       >
-                        <LogOut className="size-3.5" />
+                        <LogOut className="size-4 stroke-2.5" />
                         <span>Sign Out</span>
                       </Button>
                     </div>
@@ -433,7 +440,7 @@ export default function Header() {
                         setMobileMenuOpen(false);
                         router.push("/login");
                       }}
-                      className="w-full flex items-center justify-center py-3 rounded-[10px] border border-slate-200 text-slate-700 hover:text-indigo-600 font-bold hover:bg-slate-50 text-sm h-auto cursor-pointer"
+                      className="w-full flex items-center justify-center py-2.5 rounded-[10px] border border-slate-200 text-slate-700 hover:text-indigo-600 font-bold hover:bg-slate-50 text-sm h-auto cursor-pointer"
                     >
                       Login
                     </Button>
@@ -442,7 +449,7 @@ export default function Header() {
                         setMobileMenuOpen(false);
                         router.push("/register");
                       }}
-                      className="w-full flex items-center justify-center py-3 rounded-[10px] bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm shadow-sm h-auto cursor-pointer border-0"
+                      className="w-full flex items-center justify-center py-2.5 rounded-[10px] bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm shadow-sm h-auto cursor-pointer border-0"
                     >
                       Register
                     </Button>

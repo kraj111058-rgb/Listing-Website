@@ -85,7 +85,7 @@ export function ListingsHero({
             />
           </div>
 
-          <div className="hidden sm:block w-px h-7 bg-slate-200" />
+          <div className="w-[calc(100%-1rem)] h-px sm:w-px sm:h-7 bg-slate-200" />
 
           {/* City input */}
           <div className="relative w-full sm:w-55">

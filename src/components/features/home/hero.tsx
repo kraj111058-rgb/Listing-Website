@@ -3,10 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { 
-  Search, 
-  MapPin, 
-  ArrowRight 
+import {
+  Search,
+  MapPin,
+  ArrowRight
 } from "lucide-react";
 import { Container } from "@/components/common";
 import { Input } from "@/components/ui/input";
@@ -78,7 +78,7 @@ export default function Hero() {
                 />
               </div>
 
-              <div className="hidden sm:block w-px h-8 bg-slate-200" />
+              <div className="max-w-full h-px sm:w-px sm:h-8 bg-slate-200 mx-3 sm:mx-0" />
 
               <div className="flex items-center gap-2 px-3 py-2 sm:w-44">
                 <MapPin className="w-4 h-4 text-fuchsia-500 shrink-0" />
