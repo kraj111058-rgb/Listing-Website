@@ -119,7 +119,7 @@ export function LoginForm() {
                 id="login-email"
                 type="email"
                 label="Email Address"
-                placeholder="name@gmail.com"
+                placeholder="Enter your email address"
                 error={errors.email?.message}
                 disabled={isLoggingIn}
                 {...field}

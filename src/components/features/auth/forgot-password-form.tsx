@@ -137,7 +137,7 @@ export function ForgotPasswordForm() {
                     id="forgot-email"
                     type="email"
                     label="Email Address"
-                    placeholder="name@gmail.com"
+                    placeholder="Enter your email address"
                     error={errors.email?.message}
                     disabled={isSending}
                     {...field}

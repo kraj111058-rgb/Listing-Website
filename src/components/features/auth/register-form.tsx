@@ -162,7 +162,7 @@ export function RegisterForm() {
                   <InputWithLabel
                     id="register-fullname"
                     label="Full Name"
-                    placeholder="e.g. Rahul Sharma"
+                    placeholder="Enter your full name"
                     error={errors.fullName?.message}
                     disabled={isRegistering}
                     {...field}
@@ -179,7 +179,7 @@ export function RegisterForm() {
                     id="register-email"
                     type="email"
                     label="Email Address"
-                    placeholder="name@gmail.com"
+                    placeholder="Enter your email address"
                     error={errors.email?.message}
                     disabled={isRegistering}
                     {...field}
@@ -196,7 +196,7 @@ export function RegisterForm() {
                     id="register-phone"
                     type="tel"
                     label="Mobile Number"
-                    placeholder="98765 43210"
+                    placeholder="Enter your mobile number"
                     error={errors.phone?.message}
                     disabled={isRegistering}
                     {...field}
