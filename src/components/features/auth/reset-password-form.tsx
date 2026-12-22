@@ -1,18 +1,18 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { InputWithLabel, Loader } from "@/components/common";
+import { Button } from "@/components/ui/button";
 import {
   resetPasswordFormSchema,
   type ResetPasswordFormValues,
 } from "@/schemas";
-import { useResetPassword } from "@/services/auth";
+import { useResetPassword, useSignOut } from "@/services/auth";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type MouseEvent } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { AuthCardContainer } from "./auth-card-container";
 
 export function ResetPasswordForm() {
@@ -21,6 +21,8 @@ export function ResetPasswordForm() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const { mutate: resetPassword, isPending: isResetting } = useResetPassword();
+  const { mutate: signOut, isPending: isSigningOut } = useSignOut();
+  const isSubmitting = isResetting || isSigningOut;
 
   const {
     control,
@@ -37,9 +39,30 @@ export function ResetPasswordForm() {
   const onSubmit = (data: ResetPasswordFormValues) => {
     resetPassword(data.password, {
       onSuccess: () => {
-        router.push("/dashboard");
+        signOut(
+          { scope: "global", silent: true },
+          {
+            onSuccess: () => {
+              router.push("/login");
+            },
+          }
+        );
       },
     });
+  };
+
+  const handleSignInClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    
+    if (isSubmitting) return;
+    signOut(
+      { scope: "local", silent: true },
+      {
+        onSuccess: () => {
+          router.push("/login");
+        },
+      }
+    );
   };
 
   return (
@@ -68,7 +91,7 @@ export function ResetPasswordForm() {
                 label="New Password"
                 placeholder="At least 6 characters"
                 error={errors.password?.message}
-                disabled={isResetting}
+                disabled={isSubmitting}
                 rightElement={
                   <Button
                     type="button"
@@ -96,7 +119,7 @@ export function ResetPasswordForm() {
                 label="Confirm New Password"
                 placeholder="Re-enter your password"
                 error={errors.confirmPassword?.message}
-                disabled={isResetting}
+                disabled={isSubmitting}
                 rightElement={
                   <Button
                     type="button"
@@ -120,10 +143,10 @@ export function ResetPasswordForm() {
           {/* Submit Button */}
           <Button
             type="submit"
-            disabled={isResetting}
-            className="w-full h-12 rounded-[10px] bg-[#5c67f2] hover:bg-[#4f59e0] text-white font-semibold text-sm shadow-md shadow-indigo-500/20 transition-all cursor-pointer flex items-center justify-center gap-2 mt-2"
+            disabled={isSubmitting}
+            className="w-full h-12 rounded-[10px] bg-[#5c67f2] hover:bg-[#4f59e0] text-white font-semibold text-sm shadow-md shadow-indigo-500/20 transition-all cursor-pointer flex items-center justify-center gap-2 mt-6"
           >
-            {isResetting ? (
+            {isSubmitting ? (
               <>
                 <Loader inline size="sm" />
                 <span>Resetting Password...</span>
@@ -142,6 +165,8 @@ export function ResetPasswordForm() {
           <span>Remember your password? </span>
           <Link
             href="/login"
+            prefetch={false}
+            onClick={handleSignInClick}
             className="font-bold text-indigo-600 hover:text-indigo-700 hover:underline transition-colors"
           >
             Sign in

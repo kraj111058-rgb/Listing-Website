@@ -1,6 +1,7 @@
+import { COMMON_COOKIES } from "@/lib/common-constants";
+import { getSafeRedirectPath } from "@/lib/utils";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { getSafeRedirectPath } from "@/lib/utils";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
@@ -46,6 +47,28 @@ export async function GET(request: NextRequest) {
       pendingCookies.forEach(({ name, value, options }) => {
         response.cookies.set(name, value, options);
       });
+      if (next === "/reset-password") {
+        response.cookies.set(
+          COMMON_COOKIES.PASSWORD_RECOVERY,
+          String(Date.now()),
+          {
+            httpOnly: true,
+            secure: !isLocalEnv,
+            sameSite: "lax",
+            path: "/",
+          }
+        );
+        response.cookies.set(
+          COMMON_COOKIES.IS_PASSWORD_RECOVERY_PENDING,
+          "1",
+          {
+            httpOnly: false,
+            secure: !isLocalEnv,
+            sameSite: "lax",
+            path: "/",
+          }
+        );
+      }
       return response;
     }
   }

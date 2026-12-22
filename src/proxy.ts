@@ -1,3 +1,4 @@
+import { AUTH_COOKIE_TIMEOUTS, COMMON_COOKIES } from "@/lib/common-constants";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -71,17 +72,58 @@ export async function proxy(request: NextRequest) {
     return response;
   };
 
-  // Rule 1: Protected route access without session -> redirect to /login
+  const clearPasswordRecoveryCookies = () => {
+    supabaseResponse.cookies.set(COMMON_COOKIES.PASSWORD_RECOVERY, "", {
+      path: "/",
+      maxAge: 0,
+    });
+    supabaseResponse.cookies.set(COMMON_COOKIES.IS_PASSWORD_RECOVERY_PENDING, "", {
+      path: "/",
+      maxAge: 0,
+    });
+  };
+
+  const recoveryCookieValue = request.cookies.get(COMMON_COOKIES.PASSWORD_RECOVERY)?.value;
+  const recoveryStartedAt = Number(recoveryCookieValue);
+  const hasRecoveryCookie = Boolean(recoveryCookieValue);
+  const isRecoveryValid =
+    Number.isFinite(recoveryStartedAt) &&
+    recoveryStartedAt > 0 &&
+    Date.now() - recoveryStartedAt < AUTH_COOKIE_TIMEOUTS.PASSWORD_RECOVERY_MS;
+
+  // Rule 1: Incomplete or expired recovery flow -> sign out cleanly so user cannot bypass reset
+  if (user && hasRecoveryCookie && (pathname !== "/reset-password" || !isRecoveryValid)) {
+    await supabase.auth.signOut();
+    clearPasswordRecoveryCookies();
+
+    if (isProtectedRoute || pathname === "/reset-password") {
+      return redirectWithCookies(new URL("/login", request.url));
+    }
+    return supabaseResponse;
+  }
+
+  // Rule 2: Protected route access without session -> redirect to /login
   if (isProtectedRoute && !user) {
     const redirectUrl = new URL("/login", request.url);
     redirectUrl.searchParams.set("redirectTo", `${pathname}${request.nextUrl.search}`);
     return redirectWithCookies(redirectUrl);
   }
 
-  // Rule 2: Already logged-in user accessing auth routes -> redirect to /dashboard
-  // Note: /reset-password is kept accessible so the user can update their password via recovery email
+  // Rule 3: Block direct /reset-password access without valid recovery flow
+  if (pathname === "/reset-password" && !(user && hasRecoveryCookie && isRecoveryValid)) {
+    return redirectWithCookies(
+      new URL(user ? "/dashboard" : "/login", request.url)
+    );
+  }
+
+  // Rule 4: Already logged-in user accessing other auth routes -> redirect to /dashboard
   if (isAuthRoute && user && pathname !== "/reset-password") {
     return redirectWithCookies(new URL("/dashboard", request.url));
+  }
+
+  // Clear leftover recovery cookies once user is signed out (e.g. after global signOut on reset)
+  if (!user && (hasRecoveryCookie || request.cookies.get(COMMON_COOKIES.IS_PASSWORD_RECOVERY_PENDING))) {
+    clearPasswordRecoveryCookies();
   }
 
   return supabaseResponse;

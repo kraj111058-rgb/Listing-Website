@@ -19,7 +19,9 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { COMMON_COOKIES } from "@/lib/common-constants";
+import { getCookie } from "cookies-next";
+import { useEffect, useRef, useState } from "react";
 import { AlertModal, Container, PopoverMenu, UserAvatar } from "../common";
 import { CategorySortBy, SortOrder, UserRole } from "@/enums";
 import { useActiveCategories } from "@/services/category";
@@ -39,6 +41,19 @@ export default function Header() {
   const userRole = userProfile?.role === UserRole.ADMIN ? "Administrator" : "Business Owner";
 
   const { mutate: signOut, isPending: isSigningOut } = useSignOut();
+  const hasTriggeredRecoverySignOut = useRef(false);
+
+  useEffect(() => {
+    if (hasTriggeredRecoverySignOut.current) return;
+    const hasPendingRecovery = Boolean(
+      getCookie(COMMON_COOKIES.IS_PASSWORD_RECOVERY_PENDING)
+    );
+
+    if (hasPendingRecovery) {
+      hasTriggeredRecoverySignOut.current = true;
+      signOut({ scope: "local", silent: true });
+    }
+  }, [signOut]);
 
   const handleSignOut = () => {
     signOut(undefined, {

@@ -121,8 +121,8 @@ export const authService = {
   },
 
   // 3. Sign Out
-  signOut: async () => {
-    const { error } = await supabase.auth.signOut();
+  signOut: async (scope?: "global" | "local" | "others") => {
+    const { error } = await supabase.auth.signOut(scope ? { scope } : undefined);
     if (error) throw new Error(error.message);
     return true;
   },

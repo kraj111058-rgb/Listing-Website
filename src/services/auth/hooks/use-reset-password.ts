@@ -6,7 +6,9 @@ export function useResetPassword() {
   return useMutation({
     mutationFn: (password: string) => authService.resetPassword(password),
     onSuccess: () => {
-      toast.success("Password updated successfully!");
+      toast.success(
+        "Password updated successfully! Please sign in with your new password."
+      );
     },
     onError: (error: Error) => {
       toast.error(error.message || "Failed to reset password");

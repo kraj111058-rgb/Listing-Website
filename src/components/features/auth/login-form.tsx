@@ -166,7 +166,7 @@ export function LoginForm() {
           />
 
           {/* Remember Me Checkbox */}
-          <div className="flex items-center justify-between pt-0.5">
+          {/* <div className="flex items-center justify-between pt-0.5">
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <Controller
                 name="rememberMe"
@@ -182,10 +182,10 @@ export function LoginForm() {
                 )}
               />
               <span className="text-xs font-medium text-slate-600">
-                Remember me on this device
+                Remember me
               </span>
             </label>
-          </div>
+          </div> */}
 
           {/* Submit Button */}
           <Button
