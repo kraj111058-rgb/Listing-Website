@@ -69,7 +69,7 @@ export function RegisterForm() {
           if (result.requiresConfirmation) {
             setRegisteredEmail(data.email);
             setIsSuccess(true);
-            setCountdown(30);
+            setCountdown(60);
           } else {
             router.push("/dashboard");
           }
@@ -82,7 +82,7 @@ export function RegisterForm() {
     if (!registeredEmail || countdown > 0) return;
     resendVerification(registeredEmail, {
       onSuccess: () => {
-        setCountdown(30);
+        setCountdown(60);
       },
     });
   };
