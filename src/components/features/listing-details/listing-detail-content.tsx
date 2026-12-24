@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Container, AppBreadcrumb } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { ListingPlanTier } from "@/enums";
 import {
   useIncrementListingViews,
   type ListingWithRelations,
@@ -34,26 +35,24 @@ interface ListingDetailContentProps {
 const VIEW_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 export function ListingDetailContent({ listing }: ListingDetailContentProps) {
+  
   const [activeTab, setActiveTab] = useState<string>("overview");
   const [isInquiryOpen, setIsInquiryOpen] = useState(false);
   const [selectedService, setSelectedService] = useState<string>("");
-  const [currentViews, setCurrentViews] = useState<number>(listing?.views ?? 0);
+  const [viewIncrement, setViewIncrement] = useState<number>(0);
 
-  const { data: services = [], isLoading: isServicesLoading } =
-    usePublicListingServices(listing?.id);
+  const currentViews = (listing?.views ?? 0) + viewIncrement;
+
+  const canShowServicesTab = Boolean(
+    listing &&
+      listing.plan_tier !== ListingPlanTier.FREE &&
+      (listing.plan?.services_limit !== undefined
+        ? listing.plan.services_limit > 0
+        : true)
+  );
+
+  const { data: services = [], isLoading: isServicesLoading } = usePublicListingServices(canShowServicesTab ? listing?.id : undefined);
   const { mutate: incrementViews } = useIncrementListingViews();
-
-  useEffect(() => {
-    if (typeof window !== "undefined" && window.location.hash === "#services") {
-      setActiveTab("services");
-    }
-  }, []);
-
-  useEffect(() => {
-    if (listing?.views !== undefined) {
-      setCurrentViews(listing.views);
-    }
-  }, [listing?.views]);
 
   // Track unique public listing view (24-hour cooldown)
   useEffect(() => {
@@ -66,7 +65,7 @@ export function ListingDetailContent({ listing }: ListingDetailContentProps) {
       localStorage.setItem(storageKey, Date.now().toString());
       incrementViews(listing.id, {
         onSuccess: () => {
-          setCurrentViews((prev) => prev + 1);
+          setViewIncrement((prev) => prev + 1);
         },
       });
     }
@@ -143,61 +142,63 @@ export function ListingDetailContent({ listing }: ListingDetailContentProps) {
               className="w-full space-y-6"
             >
               {/* Tab Navigation Pill Bar */}
-              <div className="bg-white rounded-2xl p-1.5 border border-slate-200/80 shadow-xs">
-                <TabsList className="w-full flex items-center bg-slate-100/80 p-1 rounded-xl gap-1.5 h-auto">
-                  <TabsTrigger
-                    value="overview"
-                    className={cn(
-                      "flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer border",
-                      activeTab === "overview"
-                        ? "bg-white text-indigo-600 shadow-xs border-slate-200/70 font-bold"
-                        : "text-slate-600 hover:text-slate-900 hover:bg-white/60 border-transparent"
-                    )}
-                  >
-                    <Store
-                      size={17}
-                      className={
+              {canShowServicesTab && (
+                <div className="bg-white rounded-2xl p-1.5 border border-slate-200/80 shadow-xs">
+                  <TabsList className="w-full flex items-center bg-slate-100/80 p-1 rounded-xl gap-1.5 h-auto">
+                    <TabsTrigger
+                      value="overview"
+                      className={cn(
+                        "flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer border",
                         activeTab === "overview"
-                          ? "text-indigo-600"
-                          : "text-slate-500"
-                      }
-                    />
-                    <span>Overview</span>
-                  </TabsTrigger>
+                          ? "bg-white text-indigo-600 shadow-xs border-slate-200/70 font-bold"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-white/60 border-transparent"
+                      )}
+                    >
+                      <Store
+                        size={17}
+                        className={
+                          activeTab === "overview"
+                            ? "text-indigo-600"
+                            : "text-slate-500"
+                        }
+                      />
+                      <span>Overview</span>
+                    </TabsTrigger>
 
-                  <TabsTrigger
-                    value="services"
-                    className={cn(
-                      "flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer border",
-                      activeTab === "services"
-                        ? "bg-white text-indigo-600 shadow-xs border-slate-200/70 font-bold"
-                        : "text-slate-600 hover:text-slate-900 hover:bg-white/60 border-transparent"
-                    )}
-                  >
-                    <Briefcase
-                      size={17}
-                      className={
+                    <TabsTrigger
+                      value="services"
+                      className={cn(
+                        "flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer border",
                         activeTab === "services"
-                          ? "text-indigo-600"
-                          : "text-slate-500"
-                      }
-                    />
-                    <span>Services &amp; Products</span>
-                    {servicesCount > 0 && (
-                      <span
-                        className={cn(
-                          "px-2 py-0.5 rounded-full text-xs font-bold transition-colors ml-0.5",
+                          ? "bg-white text-indigo-600 shadow-xs border-slate-200/70 font-bold"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-white/60 border-transparent"
+                      )}
+                    >
+                      <Briefcase
+                        size={17}
+                        className={
                           activeTab === "services"
-                            ? "bg-indigo-50 text-indigo-600 border border-indigo-100"
-                            : "bg-slate-200/80 text-slate-600"
-                        )}
-                      >
-                        {servicesCount}
-                      </span>
-                    )}
-                  </TabsTrigger>
-                </TabsList>
-              </div>
+                            ? "text-indigo-600"
+                            : "text-slate-500"
+                        }
+                      />
+                      <span>Services &amp; Products</span>
+                      {servicesCount > 0 && (
+                        <span
+                          className={cn(
+                            "px-2 py-0.5 rounded-full text-xs font-bold transition-colors ml-0.5",
+                            activeTab === "services"
+                              ? "bg-indigo-50 text-indigo-600 border border-indigo-100"
+                              : "bg-slate-200/80 text-slate-600"
+                          )}
+                        >
+                          {servicesCount}
+                        </span>
+                      )}
+                    </TabsTrigger>
+                  </TabsList>
+                </div>
+              )}
 
               {/* TAB 1: Overview & General Details */}
               <TabsContent value="overview" className="space-y-6 mt-0">
