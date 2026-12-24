@@ -45,7 +45,7 @@ export function ListingsSidebar({
             <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
               <SlidersHorizontal size={16} />
             </div>
-            <h3 className="font-extrabold text-base sm:text-lg text-slate-900 tracking-tight">
+            <h3 className="font-semibold text-base sm:text-lg text-slate-900 tracking-tight">
               Filters
             </h3>
           </div>

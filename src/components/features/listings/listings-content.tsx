@@ -148,7 +148,7 @@ export function ListingsContent() {
             type="button"
             variant="outline"
             onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
-            className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-800 font-bold text-sm shadow-xs"
+            className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white border border-slate-200 text-slate-800 font-semibold text-sm shadow-xs"
           >
             <div className="flex items-center gap-2">
               <SlidersHorizontal size={16} className="text-indigo-600" />
