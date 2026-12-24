@@ -20,6 +20,17 @@ export const generateSlug = (val: string) => {
     .replace(/-+/g, "-");
 }
 
+/**
+ * Normalizes a dynamic route slug for safe database lookup.
+ */
+export function normalizeSlug(slug: string): string {
+  try {
+    return decodeURIComponent(slug).toLowerCase().trim().replace(/\s+/g, "-");
+  } catch {
+    return slug.toLowerCase().trim().replace(/\s+/g, "-");
+  }
+}
+
 export function formatDate(
   date: string | Date | null | undefined,
   fallback: string = "-"

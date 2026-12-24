@@ -6,7 +6,7 @@ import {
   LocationStatus,
 } from "@/enums";
 import { supabase, SUPABASE_CONSTANTS } from "@/lib/supabase";
-import { isPlanExpired } from "@/lib/utils";
+import { isPlanExpired, normalizeSlug } from "@/lib/utils";
 import type {
   CreateListingPayload,
   ListingData,
@@ -504,10 +504,7 @@ export const listingService = {
   getPublicListingBySlug: async (
     slug: string
   ): Promise<ListingWithRelations | null> => {
-    const normalizedSlug = decodeURIComponent(slug)
-      .toLowerCase()
-      .trim()
-      .replace(/\s+/g, "-");
+    const normalizedSlug = normalizeSlug(slug);
 
     if (!normalizedSlug) return null;
 

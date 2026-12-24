@@ -1,5 +1,6 @@
 import { BlogCategoryStatus, BlogStatus } from "@/enums";
 import { supabase, SUPABASE_CONSTANTS } from "@/lib/supabase";
+import { normalizeSlug } from "@/lib/utils";
 import type {
   BlogCategoryData,
   BlogPostDataWithCategory,
@@ -71,10 +72,13 @@ export const blogService = {
 
   // 3. BLOG DETAILS (by slug, published only)
   getBlogBySlug: async (slug: string): Promise<BlogPostDataWithCategory | null> => {
+    const normalizedSlug = normalizeSlug(slug);
+    if (!normalizedSlug) return null;
+
     const { data, error } = await supabase
       .from(SUPABASE_CONSTANTS.DB_TABLES.BLOGS)
       .select("*, category:category_id (*)")
-      .eq("slug", slug)
+      .eq("slug", normalizedSlug)
       .eq("status", BlogStatus.PUBLISHED)
       .maybeSingle();
 

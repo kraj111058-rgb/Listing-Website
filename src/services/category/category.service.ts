@@ -6,6 +6,7 @@ import {
   SortOrder,
 } from "@/enums";
 import { supabase, SUPABASE_CONSTANTS } from "@/lib/supabase";
+import { normalizeSlug } from "@/lib/utils";
 import type { CategoryData, CategoryQueryParams, CategoryResponse } from "./category.types";
 
 export const categoryService = {
@@ -47,13 +48,16 @@ export const categoryService = {
   },
 
   // 2. Get single category by slug (for category detail / directory page)
-  getCategoryBySlug: async (slug: string): Promise<CategoryData> => {
+  getCategoryBySlug: async (slug: string): Promise<CategoryData | null> => {
+    const normalizedSlug = normalizeSlug(slug);
+    if (!normalizedSlug) return null;
+
     const nowIso = new Date().toISOString();
 
     const { data, error } = await supabase
       .from(SUPABASE_CONSTANTS.DB_TABLES.CATEGORIES)
       .select("*, listings(count)")
-      .eq("slug", slug)
+      .eq("slug", normalizedSlug)
       .eq("status", CategoryStatus.ACTIVE)
       .eq("listings.approval_status", ListingApprovalStatus.APPROVED)
       .eq("listings.status", ListingStatus.ACTIVE)
@@ -61,6 +65,6 @@ export const categoryService = {
       .maybeSingle();
 
     if (error) throw new Error(error.message);
-    return data as CategoryData;
+    return (data as CategoryData | null) ?? null;
   },
 };

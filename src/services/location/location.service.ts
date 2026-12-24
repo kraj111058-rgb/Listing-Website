@@ -1,5 +1,6 @@
 import { ListingApprovalStatus, ListingStatus, LocationStatus } from "@/enums";
 import { supabase, SUPABASE_CONSTANTS } from "@/lib/supabase";
+import { normalizeSlug } from "@/lib/utils";
 import type { CityData, CityResponse, StateData, StateResponse } from "./location.types";
 
 export const locationService = {
@@ -51,13 +52,16 @@ export const locationService = {
   },
 
   // 4. Get city by slug (e.g. "rajkot", "ahmedabad")
-  getCityBySlug: async (slug: string): Promise<CityData> => {
+  getCityBySlug: async (slug: string): Promise<CityData | null> => {
+    const normalizedSlug = normalizeSlug(slug);
+    if (!normalizedSlug) return null;
+
     const nowIso = new Date().toISOString();
 
     const { data, error } = await supabase
       .from(SUPABASE_CONSTANTS.DB_TABLES.CITIES)
       .select("*, state:states!cities_state_id_fkey(*), listings(count)")
-      .eq("slug", slug)
+      .eq("slug", normalizedSlug)
       .eq("status", LocationStatus.ACTIVE)
       .eq("listings.approval_status", ListingApprovalStatus.APPROVED)
       .eq("listings.status", ListingStatus.ACTIVE)
@@ -65,6 +69,6 @@ export const locationService = {
       .maybeSingle();
 
     if (error) throw new Error(error.message);
-    return data as CityData;
+    return (data as CityData | null) ?? null;
   },
 };
