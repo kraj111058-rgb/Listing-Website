@@ -2,7 +2,7 @@ import { JsonLd } from "@/components/common";
 import {
   AboutCta,
   AboutHero,
-  AboutStats,
+  // AboutStats,
   AboutStory,
   AboutValues,
 } from "@/components/features/about";
@@ -27,8 +27,8 @@ export default function AboutPage() {
       {/* 1. Hero Section */}
       <AboutHero />
 
-      {/* 2. Key Stats Bar */}
-      <AboutStats />
+      {/* 2. Key Stats Bar (temporarily disabled until real metrics are ready) */}
+      {/* <AboutStats /> */}
 
       {/* 3. Our Story Section */}
       <AboutStory />

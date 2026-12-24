@@ -1,22 +1,21 @@
 import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-type ContainerProps = HTMLAttributes<HTMLDivElement> & {
-  size?: "default" | "sm" | "md" | "lg" | "xl" | "full";
+const containerSizes = {
+  sm: "max-w-5xl",
+  md: "max-w-6xl",
+  lg: "max-w-7xl",
+  xl: "max-w-[1440px]",
+  full: "max-w-full",
 };
 
-const containerSizes = {
-  default: "max-w-7xl",
-  sm: "max-w-2xl",
-  md: "max-w-3xl",
-  lg: "max-w-5xl",
-  xl: "max-w-6xl",
-  full: "max-w-full",
+type ContainerProps = HTMLAttributes<HTMLDivElement> & {
+  size?: keyof typeof containerSizes;
 };
 
 export function Container({
   className,
-  size = "default",
+  size = "xl",
   ...props
 }: ContainerProps) {
   return (

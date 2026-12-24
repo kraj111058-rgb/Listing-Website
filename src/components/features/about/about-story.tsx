@@ -1,14 +1,38 @@
-"use client";
-
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  Building2,
+  GraduationCap,
+  Stethoscope,
+  Store,
+} from "lucide-react";
 import { Container } from "@/components/common";
 
 const storyCategories = [
-  { icon: "🏢", title: "SMEs & Startups" },
-  { icon: "🏪", title: "Local Shops" },
-  { icon: "🏥", title: "Healthcare" },
-  { icon: "🎓", title: "Education" },
+  {
+    icon: Building2,
+    title: "SMEs & Startups",
+    subtitle: "Growing companies, IT firms, agencies, and trusted B2B service providers.",
+    iconClass: "bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white",
+  },
+  {
+    icon: Store,
+    title: "Local Shops",
+    subtitle: "Neighborhood retail stores, cafes, boutiques, and daily essential shops.",
+    iconClass: "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white",
+  },
+  {
+    icon: Stethoscope,
+    title: "Healthcare",
+    subtitle: "Trusted clinics, pharmacies, diagnostic centers, and medical specialists.",
+    iconClass: "bg-rose-50 text-rose-600 group-hover:bg-rose-600 group-hover:text-white",
+  },
+  {
+    icon: GraduationCap,
+    title: "Education",
+    subtitle: "Coaching centers, schools, colleges, and skill-building training institutes.",
+    iconClass: "bg-amber-50 text-amber-600 group-hover:bg-amber-600 group-hover:text-white",
+  },
 ];
 
 export function AboutStory() {
@@ -18,9 +42,9 @@ export function AboutStory() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           {/* Left Content */}
           <div className="space-y-5">
-            <span className="text-primary font-bold text-xs tracking-wider uppercase">
-              OUR STORY
-            </span>
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-600 text-xs font-bold uppercase tracking-wider shadow-2xs">
+              <span>OUR STORY</span>
+            </div>
 
             <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
               Started with a simple idea
@@ -40,15 +64,16 @@ export function AboutStory() {
               </p>
 
               <p>
-                Today, we&apos;re proud to be one of India&apos;s fastest-growing business
-                directories, serving businesses from all 28 states and UTs.
+                Today, we&apos;re building a reliable business directory
+                designed to serve businesses across all 28 states and 8 union
+                territories in India.
               </p>
             </div>
 
             <div className="pt-2">
               <Link
                 href="/listings"
-                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-7 py-3 rounded-[10px] inline-flex items-center gap-2 transition-all shadow-md hover:-translate-y-0.5"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-7 py-2.5 rounded-[10px] inline-flex items-center gap-2 transition-all shadow-md hover:-translate-y-0.5"
               >
                 <span>Explore Listings</span>
                 <ArrowRight size={16} />
@@ -57,20 +82,30 @@ export function AboutStory() {
           </div>
 
           {/* Right Graphic 2x2 Grid */}
-          <div className="grid grid-cols-2 gap-4 sm:gap-6">
-            {storyCategories.map((cat) => (
-              <div
-                key={cat.title}
-                className="bg-primary/5 hover:bg-primary/10 border border-primary/10 rounded-2xl p-6 sm:p-8 text-center flex flex-col items-center justify-center gap-3 transition-all hover:shadow-md group"
-              >
-                <span className="text-4xl sm:text-5xl group-hover:scale-110 transition-transform">
-                  {cat.icon}
-                </span>
-                <span className="text-sm sm:text-base font-bold text-foreground">
-                  {cat.title}
-                </span>
-              </div>
-            ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {storyCategories.map((cat) => {
+              const Icon = cat.icon;
+              return (
+                <div
+                  key={cat.title}
+                  className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col items-start gap-3.5 shadow-2xs hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5 transition-all group"
+                >
+                  <div
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors ${cat.iconClass}`}
+                  >
+                    <Icon size={22} />
+                  </div>
+                  <div className="space-y-0.5">
+                    <h3 className="text-base font-bold text-slate-900">
+                      {cat.title}
+                    </h3>
+                    <p className="text-sm text-slate-500 leading-relaxed">
+                      {cat.subtitle}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </Container>
