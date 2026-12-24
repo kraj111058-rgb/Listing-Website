@@ -521,17 +521,19 @@ export const listingService = {
     return (data as ListingWithRelations | null) ?? null;
   },
 
-  // Fetch similar live listings (prioritizing same category, filling up to limit)
+  // Fetch similar live listings (same category & same city first, fallback to same category in other cities)
   getSimilarPublicListings: async (
     listingId: string,
     categoryId?: string | null,
+    cityId?: string | null,
     limit = 4
   ): Promise<ListingWithRelations[]> => {
-    const nowIso = new Date().toISOString();
-    let sameCategory: ListingWithRelations[] = [];
+    if (!categoryId) return [];
 
-    if (categoryId) {
-      const { data: sameData, error: sameError } = await supabase
+    const nowIso = new Date().toISOString();
+
+    const buildBaseSimilarQuery = () =>
+      supabase
         .from(SUPABASE_CONSTANTS.DB_TABLES.LISTINGS)
         .select(LISTING_WITH_RELATIONS_SELECT)
         .eq("approval_status", ListingApprovalStatus.APPROVED)
@@ -539,35 +541,35 @@ export const listingService = {
         .gt("plan_expires_at", nowIso)
         .eq("category_id", categoryId)
         .neq("id", listingId)
-        .order("created_at", { ascending: false })
-        .limit(limit);
+        .order("created_at", { ascending: false });
 
-      if (sameError) throw new Error(sameError.message);
-      sameCategory = (sameData as ListingWithRelations[]) ?? [];
+    let sameCity: ListingWithRelations[] = [];
+
+    if (cityId) {
+      const { data: sameCityData, error: sameCityError } =
+        await buildBaseSimilarQuery().eq("city_id", cityId).limit(limit);
+
+      if (sameCityError) throw new Error(sameCityError.message);
+      sameCity = (sameCityData as ListingWithRelations[]) ?? [];
     }
 
-    if (sameCategory.length >= limit) {
-      return sameCategory.slice(0, limit);
+    if (sameCity.length >= limit) {
+      return sameCity.slice(0, limit);
     }
 
-    const { data: fallbackData, error: fallbackError } = await supabase
-      .from(SUPABASE_CONSTANTS.DB_TABLES.LISTINGS)
-      .select(LISTING_WITH_RELATIONS_SELECT)
-      .eq("approval_status", ListingApprovalStatus.APPROVED)
-      .eq("status", ListingStatus.ACTIVE)
-      .gt("plan_expires_at", nowIso)
-      .neq("id", listingId)
-      .order("created_at", { ascending: false })
-      .limit(limit + sameCategory.length);
+    const remainingLimit = limit - sameCity.length;
+    let fallbackQuery = buildBaseSimilarQuery();
+    if (cityId) {
+      fallbackQuery = fallbackQuery.neq("city_id", cityId);
+    }
 
-    if (fallbackError) throw new Error(fallbackError.message);
+    const { data: otherCityData, error: otherCityError } =
+      await fallbackQuery.limit(remainingLimit);
 
-    const seenIds = new Set(sameCategory.map((item) => item.id));
-    const extras = ((fallbackData as ListingWithRelations[]) ?? []).filter(
-      (item) => !seenIds.has(item.id)
-    );
+    if (otherCityError) throw new Error(otherCityError.message);
 
-    return [...sameCategory, ...extras].slice(0, limit);
+    const otherCities = (otherCityData as ListingWithRelations[]) ?? [];
+    return [...sameCity, ...otherCities].slice(0, limit);
   },
 
   // Increment public listing views via SECURITY DEFINER RPC

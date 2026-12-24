@@ -17,6 +17,16 @@ export const LISTING_QUERY_KEYS = {
     [...LISTING_QUERY_KEYS.all, "public-listings", params] as const,
   publicListingDetail: (slug: string) =>
     [...LISTING_QUERY_KEYS.all, "public-detail", slug] as const,
-  similarPublicListings: (listingId?: string, categoryId?: string | null) =>
-    [...LISTING_QUERY_KEYS.all, "similar-public", listingId, categoryId] as const,
+  similarPublicListings: (
+    listingId?: string,
+    categoryId?: string | null,
+    cityId?: string | null
+  ) =>
+    [
+      ...LISTING_QUERY_KEYS.all,
+      "similar-public",
+      listingId,
+      categoryId,
+      cityId,
+    ] as const,
 } as const;

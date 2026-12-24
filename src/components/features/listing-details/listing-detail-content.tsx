@@ -254,9 +254,7 @@ export function ListingDetailContent({ listing }: ListingDetailContentProps) {
         </div>
 
         {/* Similar Businesses */}
-        <div className="mt-12 sm:mt-16 pt-10 sm:pt-12 border-t border-slate-200/80">
-          <ListingSimilarBusinesses currentListing={listing} />
-        </div>
+        <ListingSimilarBusinesses currentListing={listing} />
       </Container>
 
       {/* Customer Inquiry Modal */}
