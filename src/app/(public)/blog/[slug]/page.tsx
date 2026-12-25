@@ -55,7 +55,7 @@ export async function generateMetadata({
       siteName: "OneListy",
       type: "article",
       publishedTime: post.published_at ?? post.created_at,
-      authors: [post.author],
+      authors: [post.author_profile?.name || "OneListy Team"],
       images: [
         {
           url: post.image,
@@ -104,8 +104,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     dateModified: post.updated_at,
     author: {
       "@type": "Person",
-      name: post.author,
-      jobTitle: post.author_role ?? undefined,
+      name: post.author_profile?.name || "OneListy Team",
+      jobTitle: post.author_profile?.role ?? undefined,
     },
     publisher: {
       "@id": `${SEO_CONFIG.siteUrl}/#organization`,

@@ -34,7 +34,7 @@ export const blogService = {
 
     let query = supabase
       .from(SUPABASE_CONSTANTS.DB_TABLES.BLOGS)
-      .select("*, category:category_id (*)", { count: "exact" })
+      .select("*, category:category_id (*), author_profile:author_id (*)", { count: "exact" })
       .eq("status", BlogStatus.PUBLISHED);
 
     // Filter by category_id if provided
@@ -47,7 +47,7 @@ export const blogService = {
       const cleanSearch = search.replace(/[,()]/g, "").trim();
       if (cleanSearch) {
         query = query.or(
-          `title.ilike.%${cleanSearch}%,excerpt.ilike.%${cleanSearch}%,author.ilike.%${cleanSearch}%`
+          `title.ilike.%${cleanSearch}%,excerpt.ilike.%${cleanSearch}%`
         );
       }
     }
@@ -77,7 +77,7 @@ export const blogService = {
 
     const { data, error } = await supabase
       .from(SUPABASE_CONSTANTS.DB_TABLES.BLOGS)
-      .select("*, category:category_id (*)")
+      .select("*, category:category_id (*), author_profile:author_id (*)")
       .eq("slug", normalizedSlug)
       .eq("status", BlogStatus.PUBLISHED)
       .maybeSingle();

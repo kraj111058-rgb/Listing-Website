@@ -84,22 +84,22 @@ export function BlogFeaturedCard({ post }: BlogFeaturedCardProps) {
           <div className="pt-6 mt-6 border-t border-slate-100 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="relative w-11 h-11 rounded-full overflow-hidden bg-slate-200 ring-2 ring-indigo-50 shrink-0">
-                {post.author_avatar ? (
+                {post.author_profile?.avatar ? (
                   <Image
-                    src={post.author_avatar}
-                    alt={post.author}
+                    src={post.author_profile.avatar}
+                    alt={post.author_profile.name}
                     fill
                     className="object-cover"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center font-bold text-sm text-slate-600 bg-slate-200">
-                    {post.author?.charAt(0) || "A"}
+                    {post.author_profile?.name?.charAt(0) || "A"}
                   </div>
                 )}
               </div>
               <div>
                 <p className="text-sm font-bold text-slate-900 leading-tight">
-                  {post.author}
+                  {post.author_profile?.name || "OneListy Team"}
                 </p>
                 <p className="text-xs text-slate-400 font-medium">
                   {formattedDate}

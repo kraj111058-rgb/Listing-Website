@@ -107,23 +107,23 @@ export function BlogDetailContent({ post }: BlogDetailContentProps) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="relative w-14 h-14 rounded-full overflow-hidden bg-slate-200 ring-4 ring-indigo-50 shrink-0">
-              {post.author_avatar ? (
+              {post.author_profile?.avatar ? (
                 <Image
-                  src={post.author_avatar}
-                  alt={post.author}
+                  src={post.author_profile.avatar}
+                  alt={post.author_profile.name}
                   fill
                   className="object-cover"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center font-bold text-base text-slate-600 bg-slate-200">
-                  {post.author?.charAt(0) || "A"}
+                  {post.author_profile?.name?.charAt(0) || "A"}
                 </div>
               )}
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h4 className="text-base font-extrabold text-slate-900 leading-tight">
-                  {post.author}
+                  {post.author_profile?.name || "OneListy Team"}
                 </h4>
                 <Badge
                   variant="indigo"
@@ -134,16 +134,16 @@ export function BlogDetailContent({ post }: BlogDetailContentProps) {
               </div>
 
               <p className="text-xs sm:text-sm font-semibold text-indigo-600 mt-1">
-                {post.author_role}
+                {post.author_profile?.role}
               </p>
             </div>
           </div>
 
           {/* Author Social Media Links */}
           <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-            {post.author_instagram && (
+            {post.author_profile?.instagram && (
               <Link
-                href={post.author_instagram}
+                href={post.author_profile.instagram}
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Instagram"
@@ -155,9 +155,9 @@ export function BlogDetailContent({ post }: BlogDetailContentProps) {
               </Link>
             )}
 
-            {post.author_facebook && (
+            {post.author_profile?.facebook && (
               <Link
-                href={post.author_facebook}
+                href={post.author_profile.facebook}
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Facebook"
@@ -169,9 +169,9 @@ export function BlogDetailContent({ post }: BlogDetailContentProps) {
               </Link>
             )}
 
-            {post.author_twitter && (
+            {post.author_profile?.twitter && (
               <Link
-                href={post.author_twitter}
+                href={post.author_profile.twitter}
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Twitter"
@@ -183,9 +183,9 @@ export function BlogDetailContent({ post }: BlogDetailContentProps) {
               </Link>
             )}
 
-            {post.author_linkedin && (
+            {post.author_profile?.linkedin && (
               <Link
-                href={post.author_linkedin}
+                href={post.author_profile.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
                 title="LinkedIn"
@@ -200,13 +200,13 @@ export function BlogDetailContent({ post }: BlogDetailContentProps) {
         </div>
 
         {/* Optional Author About / Bio */}
-        {post.author_about && (
+        {post.author_profile?.about && (
           <div className="pt-3.5 border-t border-slate-200/80 space-y-1.5">
             <h5 className="text-sm md:text-base font-semibold text-slate-900 tracking-tight">
               About
             </h5>
             <p className="text-sm leading-relaxed text-slate-600 font-normal">
-              {post.author_about}
+              {post.author_profile.about}
             </p>
           </div>
         )}

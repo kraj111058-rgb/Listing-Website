@@ -1,4 +1,4 @@
-import type { BlogCategoryStatus, BlogStatus } from "@/enums";
+import type { BlogAuthorStatus, BlogCategoryStatus, BlogStatus } from "@/enums";
 import type { PaginatedResponse, PaginationParams } from "@/types";
 
 // Blog Category
@@ -14,6 +14,22 @@ export interface BlogCategoryData {
 
 export type BlogCategoryResponse = PaginatedResponse<BlogCategoryData>;
 
+// Blog Author
+export interface BlogAuthorData {
+  id: string;
+  name: string;
+  role: string;
+  about: string | null;
+  avatar: string;
+  instagram: string | null;
+  facebook: string | null;
+  twitter: string | null;
+  linkedin: string | null;
+  status: BlogAuthorStatus;
+  created_at: string;
+  updated_at: string;
+}
+
 // Blog Post Query Params
 export interface BlogPostQueryParams extends PaginationParams {
   search?: string;
@@ -27,14 +43,7 @@ export interface BlogPostData {
   title: string;
   slug: string;
   category_id: string;
-  author: string;
-  author_role: string | null;
-  author_about: string | null;
-  author_avatar: string | null;
-  author_instagram: string | null;
-  author_facebook: string | null;
-  author_twitter: string | null;
-  author_linkedin: string | null;
+  author_id: string;
   tags: string[];
   image: string;
   excerpt: string;
@@ -49,9 +58,10 @@ export interface BlogPostData {
   updated_at: string;
 }
 
-// Blog Post with joined Category
+// Blog Post with joined Category & Author Profile
 export interface BlogPostDataWithCategory extends BlogPostData {
   category?: BlogCategoryData | null;
+  author_profile?: BlogAuthorData | null;
 }
 
 export type BlogPostResponse = PaginatedResponse<BlogPostDataWithCategory>;

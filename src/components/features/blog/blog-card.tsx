@@ -74,25 +74,25 @@ export function BlogCard({ post }: BlogCardProps) {
         {/* Author info */}
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="relative w-9.75 h-9.75 rounded-full overflow-hidden bg-slate-200 shrink-0">
-            {post.author_avatar ? (
+            {post.author_profile?.avatar ? (
               <Image
-                src={post.author_avatar}
-                alt={post.author}
+                src={post.author_profile.avatar}
+                alt={post.author_profile.name}
                 fill
                 className="object-cover"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center font-bold text-xs text-slate-600 bg-slate-200">
-                {post.author?.charAt(0) || "A"}
+                {post.author_profile?.name?.charAt(0) || "A"}
               </div>
             )}
           </div>
           <div className="min-w-0">
             <p className="text-[13px] font-bold text-slate-900 truncate leading-tight">
-              {post.author}
+              {post.author_profile?.name || "OneListy Team"}
             </p>
             <p className="text-[11px] text-slate-400 font-medium truncate max-w-[130px] sm:max-w-[160px]">
-              {post.author_role}
+              {post.author_profile?.role}
             </p>
           </div>
         </div>
