@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     const dbCities = await locationService.getActiveCities();
 
     entries = dbCities.map((city) => ({
-      url: `${baseUrl}/listings?city=${encodeURIComponent(city.slug)}`,
+      url: `${baseUrl}/listings/city/${encodeURIComponent(city.slug)}`,
       lastModified: city.updated_at ? new Date(city.updated_at) : now,
       changeFrequency: "weekly",
       priority: 0.8,

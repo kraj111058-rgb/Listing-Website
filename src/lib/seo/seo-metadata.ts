@@ -12,6 +12,15 @@ export const INDEX_FOLLOW_ROBOTS: NonNullable<Metadata["robots"]> = {
   },
 };
 
+export const NOINDEX_FOLLOW_ROBOTS: NonNullable<Metadata["robots"]> = {
+  index: false,
+  follow: true,
+  googleBot: {
+    index: false,
+    follow: true,
+  },
+};
+
 export const NOINDEX_ROBOTS: NonNullable<Metadata["robots"]> = {
   index: false,
   follow: false,
@@ -29,6 +38,7 @@ export interface BuildPageMetadataProps {
   type?: "website" | "article";
   image?: string;
   imageAlt?: string;
+  robots?: NonNullable<Metadata["robots"]>;
 }
 
 const getCachedSeoByPath = cache(async (path: string) => {
@@ -47,6 +57,7 @@ export function buildPageMetadata({
   type = "website",
   image = SEO_CONFIG.defaultImage,
   imageAlt,
+  robots = INDEX_FOLLOW_ROBOTS,
 }: BuildPageMetadataProps): Metadata {
   const canonicalPath = path.startsWith("/") ? path : `/${path}`;
   const resolvedAlt = imageAlt || title || SEO_CONFIG.defaultImageAlt;
@@ -55,7 +66,7 @@ export function buildPageMetadata({
     title,
     description,
     keywords: keywords?.length ? keywords : [...SEO_CONFIG.defaultKeywords],
-    robots: INDEX_FOLLOW_ROBOTS,
+    robots,
     alternates: {
       canonical: canonicalPath,
     },
@@ -87,7 +98,10 @@ export function buildPageMetadata({
 /**
  * Fetches dynamic SEO metadata from Supabase (public.seo_pages) by route path.
  */
-export async function buildDynamicMetadata(path: string): Promise<Metadata> {
+export async function buildDynamicMetadata(
+  path: string,
+  robots?: NonNullable<Metadata["robots"]>
+): Promise<Metadata> {
   const dbSeo = await getCachedSeoByPath(path);
   const fallback = STATIC_PAGE_SEO_FALLBACK[path];
   const dbKeywords = dbSeo?.meta_keywords
@@ -100,5 +114,6 @@ export async function buildDynamicMetadata(path: string): Promise<Metadata> {
     description: dbSeo?.meta_description || fallback?.description,
     path,
     keywords: dbKeywords?.length ? dbKeywords : fallback?.keywords,
+    robots,
   });
 }

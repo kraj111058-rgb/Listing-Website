@@ -63,7 +63,7 @@ export default function FeaturedListings() {
       popularTagLinks.push({
         key: `cat-${category.id || category.slug}`,
         label: category.name,
-        href: `/listings?category=${category.slug}`,
+        href: `/listings/category/${category.slug}`,
       });
       if (popularTagLinks.length >= 12) break;
     }

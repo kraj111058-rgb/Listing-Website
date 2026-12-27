@@ -119,7 +119,7 @@ export function ListingDetailHeader({
                 <Link
                   href={
                     listing.category.slug
-                      ? `/listings?category=${listing.category.slug}`
+                      ? `/listings/category/${listing.category.slug}`
                       : "/listings"
                   }
                 >

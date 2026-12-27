@@ -66,7 +66,7 @@ export function ListingSimilarBusinesses({
 
           <Link
             href={
-              categorySlug ? `/listings?category=${categorySlug}` : "/listings"
+              categorySlug ? `/listings/category/${categorySlug}` : "/listings"
             }
             className="inline-flex items-center gap-1.5 text-indigo-600 hover:text-indigo-700 font-bold text-sm hover:underline transition-colors w-fit"
           >

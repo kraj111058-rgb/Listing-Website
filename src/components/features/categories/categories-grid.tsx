@@ -77,7 +77,7 @@ export function CategoriesGrid({
         {categories.map((cat) => (
           <Link
             key={cat.id || cat.slug}
-            href={`/listings?category=${cat.slug}`}
+            href={`/listings/category/${cat.slug}`}
             className="flex flex-col items-center justify-center px-4 py-5 bg-white rounded-xl border border-slate-100 shadow-[0_4px_24px_rgba(0,0,0,0.06)] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group text-center"
           >
             <div className="relative size-12 sm:size-13.5 mb-2.5 group-hover:scale-110 transition-transform flex items-center justify-center">

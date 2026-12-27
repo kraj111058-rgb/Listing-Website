@@ -135,7 +135,7 @@ export default async function ListingDetailPage({ params }: PageProps) {
           ? [
               {
                 name: listing.category.name,
-                path: `/listings?category=${listing.category.slug}`,
+                path: `/listings/category/${listing.category.slug}`,
               },
             ]
           : []),

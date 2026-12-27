@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     const dbCategories = await categoryService.getActiveCategories();
 
     entries = dbCategories.map((cat) => ({
-      url: `${baseUrl}/listings?category=${encodeURIComponent(cat.slug)}`,
+      url: `${baseUrl}/listings/category/${encodeURIComponent(cat.slug)}`,
       lastModified: cat.updated_at ? new Date(cat.updated_at) : now,
       changeFrequency: "weekly",
       priority: 0.8,

@@ -171,7 +171,7 @@ export default function Header() {
                       {previewCategories.map((cat) => (
                         <Link
                           key={cat.id || cat.slug}
-                          href={`/listings?category=${cat.slug}`}
+                          href={`/listings/category/${cat.slug}`}
                           onClick={() => setCategoriesOpen(false)}
                           className="flex items-center gap-3 px-4 py-2 rounded-xl hover:bg-slate-50 text-slate-700 hover:text-indigo-600 transition-all text-sm font-semibold"
                         >

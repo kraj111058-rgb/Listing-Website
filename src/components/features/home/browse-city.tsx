@@ -36,7 +36,7 @@ export default function BrowseCity() {
             : cities.map((city) => (
                 <Link
                   key={city.id || city.slug}
-                  href={`/listings?city=${city.slug}`}
+                  href={`/listings/city/${city.slug}`}
                   className="group flex items-center justify-between px-4.5 py-4 bg-white rounded-xl border border-slate-200/80 shadow-2xs hover:border-indigo-400 hover:bg-indigo-50/20 hover:shadow-md transition-all duration-200"
                 >
                   <span className="text-sm font-bold text-slate-800 group-hover:text-indigo-600 transition-colors truncate">

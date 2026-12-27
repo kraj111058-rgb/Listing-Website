@@ -257,16 +257,16 @@ export const popularTags = [
 ];
 
 export const marqueeCategories = [
-  { label: "Restaurants", href: "/listings?category=hotels-restaurants" },
-  { label: "IT Companies", href: "/listings?category=technology-it" },
-  { label: "Hotels", href: "/listings?category=hotels-restaurants" },
-  { label: "Coaching Centers", href: "/listings?category=education" },
-  { label: "Doctors & Clinics", href: "/listings?category=health-beauty" },
-  { label: "Real Estate", href: "/listings?category=real-estate" },
-  { label: "Car Dealers", href: "/listings?category=automotive" },
-  { label: "Lawyers", href: "/listings?category=legal-finance" },
-  { label: "Gyms & Fitness", href: "/listings?category=sports-fitness" },
-  { label: "Fashion & Clothing", href: "/listings?category=clothing-fashion" },
+  { label: "Restaurants", href: "/listings/category/hotels-restaurants" },
+  { label: "IT Companies", href: "/listings/category/technology-it" },
+  { label: "Hotels", href: "/listings/category/hotels-restaurants" },
+  { label: "Coaching Centers", href: "/listings/category/education" },
+  { label: "Doctors & Clinics", href: "/listings/category/health-beauty" },
+  { label: "Real Estate", href: "/listings/category/real-estate" },
+  { label: "Car Dealers", href: "/listings/category/automotive" },
+  { label: "Lawyers", href: "/listings/category/legal-finance" },
+  { label: "Gyms & Fitness", href: "/listings/category/sports-fitness" },
+  { label: "Fashion & Clothing", href: "/listings/category/clothing-fashion" },
 ];
 
 export const featuredListings: ListingItem[] = [

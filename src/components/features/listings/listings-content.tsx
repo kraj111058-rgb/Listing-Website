@@ -10,7 +10,7 @@ import {
 import { useActiveCities } from "@/services/location";
 import { ChevronDown, ChevronUp, SlidersHorizontal } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { ListingsGrid } from "./listings-grid";
 import { ListingsHero } from "./listings-hero";
 import { ListingsSidebar } from "./listings-sidebar";
@@ -23,13 +23,28 @@ const ALLOWED_SORTS: PublicListingSortBy[] = [
   "views",
 ];
 
-export function ListingsContent() {
+interface ListingsContentProps {
+  routeCategorySlug?: string;
+  initialCategoryName?: string;
+  routeCitySlug?: string;
+  initialCityName?: string;
+}
+
+export function ListingsContent({
+  routeCategorySlug,
+  initialCategoryName,
+  routeCitySlug,
+  initialCityName,
+}: ListingsContentProps = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const { data: categories = [] } = useActiveCategories();
   const { data: cities = [] } = useActiveCities();
+
+  const isCategoryRoute = Boolean(routeCategorySlug);
+  const isCityRoute = Boolean(routeCitySlug);
 
   // Read URL params safely
   const paramQ = searchParams.get("q") || "";
@@ -45,23 +60,27 @@ export function ListingsContent() {
     : "newest";
   const paramPage = Math.max(1, Number(searchParams.get("page")) || 1);
 
-  // Local controlled state for Hero inputs
-  const [keyword, setKeyword] = useState(paramQ);
-  const [city, setCity] = useState(paramCity);
-  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const activeCategory = routeCategorySlug || paramCategory;
+  const activeCity = routeCitySlug || paramCity;
+  const cityInputDefault = isCityRoute
+    ? initialCityName || routeCitySlug || ""
+    : paramCity;
 
-  // Sync hero inputs when URL searchParams change
-  useEffect(() => {
-    setKeyword(paramQ);
-    setCity(paramCity);
-  }, [paramQ, paramCity]);
+  const hasActiveFilters = Boolean(
+    (!isCategoryRoute && paramCategory) ||
+      (!isCityRoute && paramCity) ||
+      paramRating > 0 ||
+      paramFeatured
+  );
+
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   const { data: listingsResponse, isLoading } = usePublicListings({
     page: paramPage,
     pageLimit: ITEMS_PER_PAGE,
     search: paramQ || undefined,
-    categorySlug: paramCategory || undefined,
-    city: paramCity || undefined,
+    categorySlug: activeCategory || undefined,
+    city: activeCity || undefined,
     minRating: paramRating > 0 ? paramRating : undefined,
     featuredOnly: paramFeatured || undefined,
     sortBy: paramSort,
@@ -73,9 +92,22 @@ export function ListingsContent() {
   const currentPage =
     totalPages > 0 ? Math.min(paramPage, totalPages) : paramPage;
 
-  // Update URL params helper
-  const updateParams = useCallback(
+  // Resolve display names for dynamic hero heading & breadcrumbs
+  const categoryName =
+    categories.find((c) => c.slug === activeCategory)?.name ||
+    initialCategoryName;
+  const matchedCity = cities.find(
+    (c) =>
+      c.slug.toLowerCase() === activeCity.toLowerCase() ||
+      c.name.toLowerCase() === activeCity.toLowerCase()
+  );
+  const cityName = matchedCity?.name || initialCityName;
+  const matchedCitySlug = matchedCity?.slug;
+
+  // Build URL helper for clean path + query updates
+  const buildUrl = useCallback(
     (
+      targetPath: string,
       updates: Record<string, string | number | boolean | null | undefined>
     ) => {
       const current = new URLSearchParams(searchParams.toString());
@@ -95,48 +127,205 @@ export function ListingsContent() {
       });
 
       const queryString = current.toString();
-      router.push(queryString ? `${pathname}?${queryString}` : pathname, {
-        scroll: false,
-      });
+      return queryString ? `${targetPath}?${queryString}` : targetPath;
     },
-    [searchParams, router, pathname]
+    [searchParams]
+  );
+
+  // Update query params on current pathname
+  const updateParams = useCallback(
+    (
+      updates: Record<string, string | number | boolean | null | undefined>
+    ) => {
+      router.push(buildUrl(pathname, updates), { scroll: false });
+    },
+    [buildUrl, pathname, router]
+  );
+
+  // Category filter change (clean path on /listings & /listings/category/[slug]; query param on /listings/city/[slug])
+  const handleCategoryChange = useCallback(
+    (newCat: string) => {
+      if (isCityRoute) {
+        updateParams({ category: newCat, page: 1 });
+        return;
+      }
+
+      if (newCat) {
+        router.push(
+          buildUrl(`/listings/category/${encodeURIComponent(newCat)}`, {
+            category: undefined,
+            page: 1,
+          }),
+          { scroll: false }
+        );
+        return;
+      }
+
+      if (matchedCitySlug) {
+        router.push(
+          buildUrl(`/listings/city/${encodeURIComponent(matchedCitySlug)}`, {
+            category: undefined,
+            city: undefined,
+            page: 1,
+          }),
+          { scroll: false }
+        );
+        return;
+      }
+
+      router.push(
+        buildUrl("/listings", {
+          category: undefined,
+          page: 1,
+        }),
+        { scroll: false }
+      );
+    },
+    [buildUrl, isCityRoute, matchedCitySlug, router, updateParams]
+  );
+
+  // City filter change (clean path on /listings & /listings/city/[slug]; query param on /listings/category/[slug])
+  const handleCityChange = useCallback(
+    (newCity: string) => {
+      if (isCategoryRoute) {
+        updateParams({ city: newCity, page: 1 });
+        return;
+      }
+
+      if (newCity) {
+        router.push(
+          buildUrl(`/listings/city/${encodeURIComponent(newCity)}`, {
+            city: undefined,
+            page: 1,
+          }),
+          { scroll: false }
+        );
+        return;
+      }
+
+      if (activeCategory) {
+        router.push(
+          buildUrl(`/listings/category/${encodeURIComponent(activeCategory)}`, {
+            category: undefined,
+            city: undefined,
+            page: 1,
+          }),
+          { scroll: false }
+        );
+        return;
+      }
+
+      router.push(
+        buildUrl("/listings", {
+          city: undefined,
+          page: 1,
+        }),
+        { scroll: false }
+      );
+    },
+    [activeCategory, buildUrl, isCategoryRoute, router, updateParams]
   );
 
   // Search submission from Hero
-  const handleSearchSubmit = () => {
+  const handleSearchSubmit = (
+    submittedKeyword: string,
+    submittedCity: string
+  ) => {
+    const trimmedKeyword = submittedKeyword.trim();
+    const trimmedCity = submittedCity.trim();
+
+    if (isCityRoute) {
+      if (!trimmedCity) {
+        const target = activeCategory
+          ? `/listings/category/${encodeURIComponent(activeCategory)}`
+          : "/listings";
+        router.push(
+          buildUrl(target, {
+            q: trimmedKeyword || undefined,
+            city: undefined,
+            category: undefined,
+            page: 1,
+          }),
+          { scroll: false }
+        );
+        return;
+      }
+
+      const typedMatchedCity = cities.find(
+        (c) =>
+          c.slug.toLowerCase() === trimmedCity.toLowerCase() ||
+          c.name.toLowerCase() === trimmedCity.toLowerCase()
+      );
+      if (
+        typedMatchedCity &&
+        typedMatchedCity.slug.toLowerCase() !== routeCitySlug?.toLowerCase()
+      ) {
+        router.push(
+          buildUrl(
+            `/listings/city/${encodeURIComponent(typedMatchedCity.slug)}`,
+            {
+              q: trimmedKeyword || undefined,
+              city: undefined,
+              page: 1,
+            }
+          ),
+          { scroll: false }
+        );
+        return;
+      }
+
+      if (!typedMatchedCity) {
+        const isSameRouteCity =
+          trimmedCity.toLowerCase() === routeCitySlug?.toLowerCase() ||
+          trimmedCity.toLowerCase() === initialCityName?.toLowerCase();
+
+        if (!isSameRouteCity) {
+          const target = activeCategory
+            ? `/listings/category/${encodeURIComponent(activeCategory)}`
+            : "/listings";
+          router.push(
+            buildUrl(target, {
+              q: trimmedKeyword || undefined,
+              city: trimmedCity,
+              category: undefined,
+              page: 1,
+            }),
+            { scroll: false }
+          );
+          return;
+        }
+      }
+
+      updateParams({
+        q: trimmedKeyword || undefined,
+        page: 1,
+      });
+      return;
+    }
+
     updateParams({
-      q: keyword.trim() || undefined,
-      city: city.trim() || undefined,
+      q: trimmedKeyword || undefined,
+      city: trimmedCity || undefined,
       page: 1,
     });
   };
 
-  // Clear all filters
+  // Clear query filters while staying on the current route
   const handleClearFilters = () => {
-    setKeyword("");
-    setCity("");
     router.push(pathname, { scroll: false });
   };
-
-  // Resolve display names for dynamic hero heading & breadcrumbs
-  const categoryName = categories.find((c) => c.slug === paramCategory)?.name;
-  const matchedCity = cities.find(
-    (c) =>
-      c.slug.toLowerCase() === paramCity.toLowerCase() ||
-      c.name.toLowerCase() === paramCity.toLowerCase()
-  );
-  const cityName = matchedCity?.name;
 
   return (
     <div className="w-full min-h-screen bg-slate-50/50 pb-20">
       {/* 1. Top Hero Section */}
       <ListingsHero
-        keyword={keyword}
-        city={city}
+        key={`${paramQ}::${cityInputDefault}`}
+        initialKeyword={paramQ}
+        initialCity={cityInputDefault}
         categoryName={categoryName}
         cityName={cityName}
-        onKeywordChange={setKeyword}
-        onCityChange={setCity}
+        isCategoryPage={isCategoryRoute}
+        isCityPage={isCityRoute}
         onSearchSubmit={handleSearchSubmit}
       />
 
@@ -153,10 +342,7 @@ export function ListingsContent() {
             <div className="flex items-center gap-2">
               <SlidersHorizontal size={16} className="text-indigo-600" />
               <span>Filters</span>
-              {(paramCategory ||
-                paramCity ||
-                paramRating > 0 ||
-                paramFeatured) && (
+              {hasActiveFilters && (
                 <span className="w-2 h-2 rounded-full bg-indigo-600" />
               )}
             </div>
@@ -177,14 +363,13 @@ export function ListingsContent() {
             } lg:block`}
           >
             <ListingsSidebar
-              selectedCategory={paramCategory}
-              selectedCity={matchedCity?.slug || ""}
+              selectedCategory={activeCategory}
+              selectedCity={matchedCity?.slug || routeCitySlug || ""}
               minRating={paramRating}
               featuredOnly={paramFeatured}
-              onCategoryChange={(cat) =>
-                updateParams({ category: cat, page: 1 })
-              }
-              onCityChange={(c) => updateParams({ city: c, page: 1 })}
+              hasActiveFilters={hasActiveFilters}
+              onCategoryChange={handleCategoryChange}
+              onCityChange={handleCityChange}
               onRatingChange={(r) => updateParams({ rating: r, page: 1 })}
               onFeaturedChange={(f) => updateParams({ featured: f, page: 1 })}
               onClearFilters={handleClearFilters}
@@ -200,6 +385,7 @@ export function ListingsContent() {
               currentPage={currentPage}
               totalPages={totalPages}
               sortBy={paramSort}
+              hasActiveFilters={hasActiveFilters}
               onSortChange={(s) => updateParams({ sort: s, page: 1 })}
               onPageChange={(p) => {
                 updateParams({ page: p });

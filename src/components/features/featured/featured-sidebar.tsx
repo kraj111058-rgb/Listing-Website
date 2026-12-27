@@ -79,7 +79,7 @@ export function FeaturedSidebar() {
             : displayCategories.map((cat) => (
                 <Link
                   key={cat.id || cat.slug}
-                  href={`/listings?category=${cat.slug}`}
+                  href={`/listings/category/${cat.slug}`}
                   className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-primary/10 text-slate-700 hover:text-primary text-xs font-semibold transition-colors"
                 >
                   {cat.name}

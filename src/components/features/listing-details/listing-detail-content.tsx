@@ -113,7 +113,7 @@ export function ListingDetailContent({ listing }: ListingDetailContentProps) {
     { label: "Home", href: "/" },
     { label: "Listings", href: "/listings" },
     ...(categorySlug
-      ? [{ label: categoryName, href: `/listings?category=${categorySlug}` }]
+      ? [{ label: categoryName, href: `/listings/category/${categorySlug}` }]
       : []),
     { label: listing.name },
   ];

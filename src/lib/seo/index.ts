@@ -2,6 +2,7 @@ export { SEO_CONFIG } from "./seo-config";
 
 export {
   INDEX_FOLLOW_ROBOTS,
+  NOINDEX_FOLLOW_ROBOTS,
   NOINDEX_ROBOTS,
   buildPageMetadata,
   buildDynamicMetadata,

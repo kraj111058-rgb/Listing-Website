@@ -93,18 +93,18 @@ export default function MarqueeCategories() {
 
           <MarqueeRow
             items={row1Categories}
-            hrefPrefix="/listings?category="
+            hrefPrefix="/listings/category/"
             duration={row1Duration}
           />
           <MarqueeRow
             items={row2Cities}
-            hrefPrefix="/listings?city="
+            hrefPrefix="/listings/city/"
             reverse
             duration={row2Duration}
           />
           <MarqueeRow
             items={row3Categories}
-            hrefPrefix="/listings?category="
+            hrefPrefix="/listings/category/"
             duration={row3Duration}
           />
         </div>

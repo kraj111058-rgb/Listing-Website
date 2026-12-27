@@ -1,51 +1,72 @@
 "use client";
 
+import { useState } from "react";
 import { Search, MapPin, ArrowRight } from "lucide-react";
 import { Container, AppBreadcrumb } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 interface ListingsHeroProps {
-  keyword: string;
-  city: string;
+  initialKeyword: string;
+  initialCity: string;
   categoryName?: string;
   cityName?: string;
-  onKeywordChange: (val: string) => void;
-  onCityChange: (val: string) => void;
-  onSearchSubmit: () => void;
+  isCategoryPage?: boolean;
+  isCityPage?: boolean;
+  onSearchSubmit: (keyword: string, city: string) => void;
 }
 
 export function ListingsHero({
-  keyword,
-  city,
+  initialKeyword,
+  initialCity,
   categoryName,
   cityName,
-  onKeywordChange,
-  onCityChange,
+  isCategoryPage = false,
+  isCityPage = false,
   onSearchSubmit,
 }: ListingsHeroProps) {
-  const activeCity = cityName || city;
+  const [keyword, setKeyword] = useState(initialKeyword);
+  const [city, setCity] = useState(initialCity);
+  const activeCity = cityName || initialCity;
 
   // Compute dynamic H1 heading based on live filters
-  const pageTitle = keyword
-    ? `"${keyword}" — Search Results`
+  const pageTitle = initialKeyword
+    ? `"${initialKeyword}" — Search Results`
+    : categoryName && activeCity
+    ? `${categoryName} Businesses in ${activeCity}`
     : categoryName
     ? `${categoryName} Business Listings in India`
     : activeCity
     ? `Business Listings in ${activeCity}`
     : "Business Listings in India — Free Local Business Directory";
 
-  const breadcrumbItems = [
-    { label: "Home", href: "/" },
-    { label: "Listings", href: categoryName || activeCity || keyword ? "/listings" : undefined },
-    ...(categoryName ? [{ label: categoryName }] : []),
-    ...(activeCity ? [{ label: activeCity }] : []),
-    ...(keyword ? [{ label: `"${keyword}"` }] : []),
-  ];
+  const breadcrumbItems =
+    isCategoryPage && categoryName
+      ? [
+          { label: "Home", href: "/" },
+          { label: "Categories", href: "/categories" },
+          { label: categoryName },
+        ]
+      : isCityPage && activeCity
+      ? [
+          { label: "Home", href: "/" },
+          { label: "Listings", href: "/listings" },
+          { label: activeCity },
+        ]
+      : [
+          { label: "Home", href: "/" },
+          {
+            label: "Listings",
+            href: categoryName || activeCity || initialKeyword ? "/listings" : undefined,
+          },
+          ...(categoryName ? [{ label: categoryName }] : []),
+          ...(activeCity ? [{ label: activeCity }] : []),
+          ...(initialKeyword ? [{ label: `"${initialKeyword}"` }] : []),
+        ];
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
-      onSearchSubmit();
+      onSearchSubmit(keyword, city);
     }
   };
 
@@ -79,7 +100,7 @@ export function ListingsHero({
               type="text"
               placeholder="Search by business name, services, or keywords..."
               value={keyword}
-              onChange={(e) => onKeywordChange(e.target.value)}
+              onChange={(e) => setKeyword(e.target.value)}
               onKeyDown={handleKeyDown}
               className="w-full h-11 pl-10 pr-3 rounded-xl border-0 shadow-none bg-transparent text-sm font-medium text-slate-800 placeholder:text-slate-400 focus-visible:ring-0"
             />
@@ -97,7 +118,7 @@ export function ListingsHero({
               type="text"
               placeholder="City..."
               value={city}
-              onChange={(e) => onCityChange(e.target.value)}
+              onChange={(e) => setCity(e.target.value)}
               onKeyDown={handleKeyDown}
               className="w-full h-11 pl-10 pr-3 rounded-xl border-0 shadow-none bg-transparent text-sm font-medium text-slate-800 placeholder:text-slate-400 focus-visible:ring-0"
             />
@@ -106,7 +127,7 @@ export function ListingsHero({
           {/* Search Button */}
           <Button
             type="button"
-            onClick={onSearchSubmit}
+            onClick={() => onSearchSubmit(keyword, city)}
             className="w-full sm:w-auto h-11 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/20 shrink-0"
           >
             <span>Search</span>

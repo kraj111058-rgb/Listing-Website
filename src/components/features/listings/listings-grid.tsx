@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { SearchX, ArrowUpDown } from "lucide-react";
 import {
   ListingCard,
   AppPagination,
   SelectWithLabel,
 } from "@/components/common";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { ListingWithRelations } from "@/services";
 
 interface ListingsGridProps {
@@ -16,6 +18,7 @@ interface ListingsGridProps {
   currentPage: number;
   totalPages: number;
   sortBy: string;
+  hasActiveFilters: boolean;
   onSortChange: (sort: string) => void;
   onPageChange: (page: number) => void;
   onClearFilters: () => void;
@@ -28,6 +31,7 @@ export function ListingsGrid({
   currentPage,
   totalPages,
   sortBy,
+  hasActiveFilters,
   onSortChange,
   onPageChange,
   onClearFilters,
@@ -80,13 +84,25 @@ export function ListingsGrid({
           We couldn&apos;t find any businesses matching your search criteria. Try
           adjusting your filters or search terms.
         </p>
-        <Button
-          type="button"
-          onClick={onClearFilters}
-          className="px-6 py-2.5 rounded-[10px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/20 h-11 cursor-pointer"
-        >
-          Clear All Filters
-        </Button>
+        {hasActiveFilters ? (
+          <Button
+            type="button"
+            onClick={onClearFilters}
+            className="px-6 py-2.5 rounded-[10px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/20 h-11 cursor-pointer"
+          >
+            Clear All Filters
+          </Button>
+        ) : (
+          <Link
+            href="/listings"
+            className={cn(
+              buttonVariants(),
+              "px-6 py-2.5 rounded-[10px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/20 h-11 cursor-pointer"
+            )}
+          >
+            Browse All Listings
+          </Link>
+        )}
       </div>
     );
   }

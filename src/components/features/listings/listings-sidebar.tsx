@@ -12,6 +12,7 @@ interface ListingsSidebarProps {
   selectedCity: string;
   minRating: number;
   featuredOnly: boolean;
+  hasActiveFilters: boolean;
   onCategoryChange: (category: string) => void;
   onCityChange: (city: string) => void;
   onRatingChange: (rating: number) => void;
@@ -24,6 +25,7 @@ export function ListingsSidebar({
   selectedCity,
   minRating,
   featuredOnly,
+  hasActiveFilters,
   onCategoryChange,
   onCityChange,
   onRatingChange,
@@ -32,9 +34,6 @@ export function ListingsSidebar({
 }: ListingsSidebarProps) {
   const { data: categories = [] } = useActiveCategories();
   const { data: cities = [] } = useActiveCities();
-  const hasActiveFilters = Boolean(
-    selectedCategory || selectedCity || minRating > 0 || featuredOnly
-  );
 
   return (
     <aside className="w-full space-y-6">
