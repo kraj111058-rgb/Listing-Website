@@ -62,9 +62,16 @@ export function ListingsContent({
 
   const activeCategory = routeCategorySlug || paramCategory;
   const activeCity = routeCitySlug || paramCity;
+  const matchedCity = cities.find(
+    (c) =>
+      c.slug.toLowerCase() === activeCity.toLowerCase() ||
+      c.name.toLowerCase() === activeCity.toLowerCase()
+  );
+  const cityName = matchedCity?.name || initialCityName;
+  const matchedCitySlug = matchedCity?.slug;
   const cityInputDefault = isCityRoute
     ? initialCityName || routeCitySlug || ""
-    : paramCity;
+    : matchedCity?.name || paramCity;
 
   const hasActiveFilters = Boolean(
     (!isCategoryRoute && paramCategory) ||
@@ -92,17 +99,10 @@ export function ListingsContent({
   const currentPage =
     totalPages > 0 ? Math.min(paramPage, totalPages) : paramPage;
 
-  // Resolve display names for dynamic hero heading & breadcrumbs
+  // Resolve display name for dynamic hero heading & breadcrumbs
   const categoryName =
     categories.find((c) => c.slug === activeCategory)?.name ||
     initialCategoryName;
-  const matchedCity = cities.find(
-    (c) =>
-      c.slug.toLowerCase() === activeCity.toLowerCase() ||
-      c.name.toLowerCase() === activeCity.toLowerCase()
-  );
-  const cityName = matchedCity?.name || initialCityName;
-  const matchedCitySlug = matchedCity?.slug;
 
   // Build URL helper for clean path + query updates
   const buildUrl = useCallback(
