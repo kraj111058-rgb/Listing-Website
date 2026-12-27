@@ -89,6 +89,7 @@ export function BlogFeaturedCard({ post }: BlogFeaturedCardProps) {
                     src={post.author_profile.avatar}
                     alt={post.author_profile.name}
                     fill
+                    sizes="44px"
                     className="object-cover"
                   />
                 ) : (

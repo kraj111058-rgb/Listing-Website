@@ -79,6 +79,7 @@ export function BlogCard({ post }: BlogCardProps) {
                 src={post.author_profile.avatar}
                 alt={post.author_profile.name}
                 fill
+                sizes="40px"
                 className="object-cover"
               />
             ) : (

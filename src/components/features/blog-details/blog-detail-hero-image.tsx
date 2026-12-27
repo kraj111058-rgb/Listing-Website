@@ -7,14 +7,15 @@ interface BlogDetailHeroImageProps {
 
 export function BlogDetailHeroImage({ post }: BlogDetailHeroImageProps) {
   return (
-    <div className="relative h-[280px] sm:h-[420px] md:h-[500px] w-full rounded-3xl overflow-hidden shadow-xl bg-slate-100 border border-slate-200/80">
+    <div className="w-fit max-w-full mx-auto rounded-xl overflow-hidden shadow-xl border border-slate-200/80">
       <Image
         src={post.image}
         alt={post.title}
-        fill
+        width={1200}
+        height={675}
         priority
-        sizes="(max-width: 1024px) 100vw, 900px"
-        className="object-cover"
+        sizes="(max-width: 1024px) 100vw, 1240px"
+        className="w-auto h-auto max-w-full max-h-150 block"
       />
     </div>
   );

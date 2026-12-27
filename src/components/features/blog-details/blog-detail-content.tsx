@@ -112,6 +112,7 @@ export function BlogDetailContent({ post }: BlogDetailContentProps) {
                   src={post.author_profile.avatar}
                   alt={post.author_profile.name}
                   fill
+                  sizes="56px"
                   className="object-cover"
                 />
               ) : (

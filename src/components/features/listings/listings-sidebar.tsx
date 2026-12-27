@@ -1,11 +1,14 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { SlidersHorizontal, Star, RotateCcw, Check } from "lucide-react";
 import { useActiveCategories } from "@/services/category";
 import { useActiveCities } from "@/services/location";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { SelectWithLabel } from "@/components/common";
+
+const emptySubscribe = () => () => {};
 
 interface ListingsSidebarProps {
   selectedCategory: string;
@@ -34,6 +37,11 @@ export function ListingsSidebar({
 }: ListingsSidebarProps) {
   const { data: categories = [] } = useActiveCategories();
   const { data: cities = [] } = useActiveCities();
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
   return (
     <aside className="w-full space-y-6">
@@ -71,7 +79,13 @@ export function ListingsSidebar({
           onValueChange={(val) => onCategoryChange(val === "all" ? "" : val)}
           triggerClassName="bg-slate-50/50 hover:bg-white"
           options={[
-            { value: "all", label: `All Categories (${categories.length})` },
+            {
+              value: "all",
+              label:
+                isHydrated && categories.length > 0
+                  ? `All Categories (${categories.length})`
+                  : "All Categories",
+            },
             ...categories.map((cat) => ({
               value: cat.slug,
               label: cat.name,
@@ -87,7 +101,13 @@ export function ListingsSidebar({
           onValueChange={(val) => onCityChange(val === "all" ? "" : val)}
           triggerClassName="bg-slate-50/50 hover:bg-white"
           options={[
-            { value: "all", label: `All Cities (${cities.length}+)` },
+            {
+              value: "all",
+              label:
+                isHydrated && cities.length > 0
+                  ? `All Cities (${cities.length}+)`
+                  : "All Cities",
+            },
             ...cities.map((c) => ({
               value: c.slug,
               label: c.name,
