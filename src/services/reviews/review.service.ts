@@ -5,18 +5,14 @@ import type {
   ListingReviewsResponse,
   ListingReviewWithRelations,
   MyGivenReviewsQueryParams,
+  MyGivenReviewStats,
   ReceivedReviewsQueryParams,
+  ReviewerProfile,
   UpdateListingReviewPayload,
 } from "./review.types";
 
-const PUBLIC_REVIEW_SELECT = `
-  *,
-  reviewer:user_id (*)
-`;
-
 const RECEIVED_REVIEW_SELECT = `
   *,
-  reviewer:user_id (*),
   listing:listing_id!inner (
     *,
     category:category_id (*),
@@ -34,15 +30,13 @@ const GIVEN_REVIEW_SELECT = `
 `;
 
 export const reviewService = {
-  // Public: Fetch all reviews for a listing
+  // Public: Fetch all reviews for a listing (safe RPC returning only reviewer name & avatar_url)
   getPublicListingReviews: async (
     listingId: string
   ): Promise<ListingReviewWithRelations[]> => {
-    const { data, error } = await supabase
-      .from(SUPABASE_CONSTANTS.DB_TABLES.LISTING_REVIEWS)
-      .select(PUBLIC_REVIEW_SELECT)
-      .eq("listing_id", listingId)
-      .order("created_at", { ascending: false });
+    const { data, error } = await supabase.rpc("get_public_listing_reviews", {
+      p_listing_id: listingId,
+    });
 
     if (error) throw new Error(error.message);
     return (data as ListingReviewWithRelations[]) ?? [];
@@ -75,11 +69,39 @@ export const reviewService = {
 
     if (error) throw new Error(error.message);
 
+    const rows = (data as ListingReviewWithRelations[]) ?? [];
+    let reviews = rows;
+
+    if (rows.length > 0) {
+      const userIds = Array.from(new Set(rows.map((row) => row.user_id)));
+      const { data: profiles, error: profileError } = await supabase.rpc(
+        "get_reviewer_profiles",
+        { p_user_ids: userIds }
+      );
+
+      if (profileError) throw new Error(profileError.message);
+
+      const profileMap = new Map(
+        ((profiles as ReviewerProfile[] | null) ?? []).map((profile) => [
+          profile.id,
+          {
+            name: profile.name ?? "",
+            avatar_url: profile.avatar_url,
+          },
+        ])
+      );
+
+      reviews = rows.map((row) => ({
+        ...row,
+        reviewer: profileMap.get(row.user_id) ?? null,
+      }));
+    }
+
     const total = count ?? 0;
     const totalPages = Math.ceil(total / pageLimit);
 
     return {
-      data: (data as ListingReviewWithRelations[]) ?? [],
+      data: reviews,
       total,
       page,
       pageLimit,
@@ -126,6 +148,37 @@ export const reviewService = {
       page,
       pageLimit,
       totalPages,
+    };
+  },
+
+  // User Dashboard: Fetch overall stats across all reviews written by the user
+  getMyGivenReviewStats: async (
+    userId: string
+  ): Promise<MyGivenReviewStats> => {
+    const { data, error } = await supabase
+      .from(SUPABASE_CONSTANTS.DB_TABLES.LISTING_REVIEWS)
+      .select("rating")
+      .eq("user_id", userId);
+
+    if (error) throw new Error(error.message);
+
+    const rows = (data as Array<{ rating: number }> | null) ?? [];
+    const totalReviews = rows.length;
+    const avgRating =
+      totalReviews > 0
+        ? (
+            rows.reduce((acc, row) => acc + Number(row.rating), 0) /
+            totalReviews
+          ).toFixed(1)
+        : "0";
+    const fiveStarCount = rows.filter(
+      (row) => Number(row.rating) === 5
+    ).length;
+
+    return {
+      totalReviews,
+      avgRating,
+      fiveStarCount,
     };
   },
 

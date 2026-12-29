@@ -12,8 +12,14 @@ export interface ListingReviewData {
   updated_at: string;
 }
 
+export interface ReviewerProfile {
+  id: string;
+  name: string | null;
+  avatar_url: string | null;
+}
+
 export interface ListingReviewWithRelations extends ListingReviewData {
-  reviewer?: UserProfileData | null;
+  reviewer?: Pick<UserProfileData, "name" | "avatar_url"> | null;
   listing?: ListingWithRelations | null;
 }
 
@@ -37,6 +43,12 @@ export interface ReceivedReviewsQueryParams extends PaginationParams {
 
 export interface MyGivenReviewsQueryParams extends PaginationParams {
   search?: string;
+}
+
+export interface MyGivenReviewStats {
+  totalReviews: number;
+  avgRating: string;
+  fiveStarCount: number;
 }
 
 export type ListingReviewsResponse = PaginatedResponse<ListingReviewWithRelations>;

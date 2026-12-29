@@ -11,4 +11,6 @@ export const REVIEW_QUERY_KEYS = {
     [...REVIEW_QUERY_KEYS.all, "received", ownerId, params] as const,
   givenByUser: (userId?: string, params?: MyGivenReviewsQueryParams) =>
     [...REVIEW_QUERY_KEYS.all, "given", userId, params] as const,
+  myStats: (userId?: string) =>
+    [...REVIEW_QUERY_KEYS.all, "my-stats", userId] as const,
 } as const;

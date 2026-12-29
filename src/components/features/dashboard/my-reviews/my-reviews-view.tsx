@@ -8,11 +8,12 @@ import {
   useCurrentUser,
   useDeleteReview,
   useMyGivenReviews,
+  useMyGivenReviewStats,
   type ListingReviewWithRelations,
 } from "@/services";
 import { Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { MyReviewsList } from "./my-reviews-list";
 import { MyReviewsStatsCard } from "./my-reviews-stats-card";
 
@@ -32,6 +33,7 @@ export function MyReviewsView() {
     pageLimit,
     search: debouncedSearch || undefined,
   });
+  const { data: stats } = useMyGivenReviewStats(currentUser?.id);
   const { mutate: deleteReview, isPending: isDeleting } = useDeleteReview();
 
   const reviews = reviewsRes?.data ?? [];
@@ -46,17 +48,6 @@ export function MyReviewsView() {
       },
     });
   };
-
-  const avgRating = useMemo(() => {
-    if (reviews.length === 0) return "0";
-    const sum = reviews.reduce((acc, r) => acc + Number(r.rating), 0);
-    return (sum / reviews.length).toFixed(1);
-  }, [reviews]);
-
-  const fiveStarCount = useMemo(
-    () => reviews.filter((r) => Number(r.rating) === 5).length,
-    [reviews]
-  );
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
@@ -89,9 +80,9 @@ export function MyReviewsView() {
 
       {/* Stats Cards */}
       <MyReviewsStatsCard
-        totalReviews={total}
-        avgRating={avgRating}
-        fiveStarCount={fiveStarCount}
+        totalReviews={stats?.totalReviews ?? 0}
+        avgRating={stats?.avgRating ?? "0"}
+        fiveStarCount={stats?.fiveStarCount ?? 0}
       />
 
       {/* Reviews List with Search & Pagination */}
