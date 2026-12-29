@@ -162,7 +162,7 @@ export const reviewService = {
 
     if (error) throw new Error(error.message);
 
-    const rows = (data as Array<{ rating: number }> | null) ?? [];
+    const rows = (data as Pick<ListingReviewData, "rating">[] | null) ?? [];
     const totalReviews = rows.length;
     const avgRating =
       totalReviews > 0
