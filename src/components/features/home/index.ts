@@ -5,5 +5,6 @@ export { default as BrowseCategory } from "./browse-category";
 export { default as FeaturedListings } from "./featured-listings";
 export { default as RecentListings } from "./recent-listings";
 export { default as BrowseCity } from "./browse-city";
+export { default as LatestBlogs } from "./latest-blogs";
 export { default as GrowthCta } from "./growth-cta";
 export { default as MarqueeCategories } from "./marquee-categories";

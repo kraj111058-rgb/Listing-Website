@@ -1,35 +1,35 @@
 "use client";
 
-import { useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
 import {
   AlertModal,
   PopoverMenu,
   UserAvatar,
 } from "@/components/common";
-import { Badge } from "@/components/ui/badge";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+// import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PopoverClose } from "@/components/ui/popover";
-import {
-  type NotificationItem,
-  type NotificationType,
-  initialNotifications,
-} from "@/data";
-import { cn } from "@/lib/utils";
+// import {
+//   type NotificationItem,
+//   type NotificationType,
+//   initialNotifications,
+// } from "@/data";
+// import { cn } from "@/lib/utils";
 import { UserRole } from "@/enums";
 import { useCurrentUser, useSignOut } from "@/services/auth";
 import {
-  ArrowRight,
-  Bell,
-  BellOff,
+  // ArrowRight,
+  // Bell,
+  // BellOff,
   Building2,
-  CheckCheck,
-  CreditCard,
+  // CheckCheck,
+  // CreditCard,
   LayoutDashboard,
   LogOut,
-  Megaphone,
+  // Megaphone,
   Menu,
-  MessageSquare,
+  // MessageSquare,
   User,
 } from "lucide-react";
 
@@ -37,39 +37,40 @@ interface DashboardTopbarProps {
   onOpenMobile: () => void;
 }
 
-const getNotificationIcon = (type: NotificationType) => {
-  switch (type) {
-    case "listing":
-      return Building2;
-    case "inquiry":
-      return MessageSquare;
-    case "payment":
-      return CreditCard;
-    // case "user":
-    //   return User;
-    case "broadcast":
-      return Megaphone;
-    default:
-      return Bell;
-  }
-};
-
-const getNotificationColor = (type: NotificationType) => {
-  switch (type) {
-    case "listing":
-      return "text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/20";
-    case "inquiry":
-      return "text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/20";
-    case "payment":
-      return "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20";
-    // case "user":
-    //   return "text-violet-600 dark:text-violet-400 bg-violet-500/10 border-violet-500/20";
-    case "broadcast":
-      return "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20";
-    default:
-      return "text-primary bg-primary/10 border-primary/20";
-  }
-};
+// Notification helpers hidden until live notifications are connected
+// const getNotificationIcon = (type: NotificationType) => {
+//   switch (type) {
+//     case "listing":
+//       return Building2;
+//     case "inquiry":
+//       return MessageSquare;
+//     case "payment":
+//       return CreditCard;
+//     // case "user":
+//     //   return User;
+//     case "broadcast":
+//       return Megaphone;
+//     default:
+//       return Bell;
+//   }
+// };
+//
+// const getNotificationColor = (type: NotificationType) => {
+//   switch (type) {
+//     case "listing":
+//       return "text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/20";
+//     case "inquiry":
+//       return "text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/20";
+//     case "payment":
+//       return "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20";
+//     // case "user":
+//     //   return "text-violet-600 dark:text-violet-400 bg-violet-500/10 border-violet-500/20";
+//     case "broadcast":
+//       return "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20";
+//     default:
+//       return "text-primary bg-primary/10 border-primary/20";
+//   }
+// };
 
 const pageTitles: Record<string, { title: string; subtitle: string }> = {
   "/dashboard": {
@@ -126,7 +127,7 @@ export function DashboardTopbar({ onOpenMobile }: DashboardTopbarProps) {
   const avatarUrl = userProfile?.avatar_url || undefined;
   const userRole = userProfile?.role === UserRole.USER ? "Business Owner" : "";
 
-  const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
+  // const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
   const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
 
   const { mutate: signOut, isPending: isSigningOut } = useSignOut();
@@ -140,17 +141,17 @@ export function DashboardTopbar({ onOpenMobile }: DashboardTopbarProps) {
     });
   };
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
-
-  const handleMarkAllRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-  };
-
-  const handleNotificationClick = (id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-    );
-  };
+  // const unreadCount = notifications.filter((n) => !n.read).length;
+  //
+  // const handleMarkAllRead = () => {
+  //   setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  // };
+  //
+  // const handleNotificationClick = (id: string) => {
+  //   setNotifications((prev) =>
+  //     prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+  //   );
+  // };
 
   // Find matching title or default
   const pageInfo =
@@ -197,8 +198,8 @@ export function DashboardTopbar({ onOpenMobile }: DashboardTopbarProps) {
 
       {/* Right: Actions & User Controls */}
       <div className="flex items-center gap-2">
-        {/* Notification Bell with PopoverMenu */}
-        <PopoverMenu
+        {/* Notification Bell with PopoverMenu (temporarily hidden until live notifications are ready) */}
+        {/* <PopoverMenu
           align="end"
           side="bottom"
           sideOffset={6}
@@ -217,7 +218,6 @@ export function DashboardTopbar({ onOpenMobile }: DashboardTopbarProps) {
           }
         >
           <div>
-            {/* Popover Header */}
             <div className="flex items-center justify-between p-3.75 border-b border-border bg-muted/20">
               <div className="flex items-center gap-2">
                 <h3 className="text-sm sm:text-base font-semibold text-foreground">Notifications</h3>
@@ -245,7 +245,6 @@ export function DashboardTopbar({ onOpenMobile }: DashboardTopbarProps) {
               )}
             </div>
 
-            {/* Notification List */}
             <div className="max-h-85 overflow-y-auto divide-y divide-border/50">
               {notifications.length === 0 ? (
                 <div className="p-9 text-center text-muted-foreground space-y-1.5">
@@ -302,7 +301,6 @@ export function DashboardTopbar({ onOpenMobile }: DashboardTopbarProps) {
               )}
             </div>
 
-            {/* Popover Footer */}
             <div className="p-2 border-t border-border bg-muted/20 text-center">
               <PopoverClose asChild>
                 <Button
@@ -317,10 +315,10 @@ export function DashboardTopbar({ onOpenMobile }: DashboardTopbarProps) {
               </PopoverClose>
             </div>
           </div>
-        </PopoverMenu>
+        </PopoverMenu> */}
 
-        {/* Profile Avatar with PopoverMenu */}
-        <div className="pl-2 border-l border-border">
+        {/* Profile Avatar with PopoverMenu (left border hidden while notification bell is commented) */}
+        <div /* className="pl-2 border-l border-border" */>
           <PopoverMenu
             align="end"
             side="bottom"

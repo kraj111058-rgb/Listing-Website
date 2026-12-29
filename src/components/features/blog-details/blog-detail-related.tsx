@@ -35,7 +35,7 @@ export function BlogDetailRelated({ posts, category }: BlogDetailRelatedProps) {
                 variant="outline"
                 className="border-slate-300 text-slate-700 hover:text-indigo-600 hover:bg-white font-bold text-xs sm:text-sm rounded-xl cursor-pointer"
               >
-                <span>View All Articles</span>
+                <span>View All Blogs</span>
                 <ArrowRight className="w-4 h-4 ml-1.5" />
               </Button>
             </Link>

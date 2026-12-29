@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/common";
 import { buildDynamicMetadata, buildWebSiteSchema } from "@/lib/seo";
+import { AdvertisePackages } from "@/components/features/advertise";
 import { 
   Hero, 
   GetDiscovered, 
@@ -9,6 +10,7 @@ import {
   FeaturedListings, 
   RecentListings,
   BrowseCity, 
+  LatestBlogs,
   GrowthCta,
   MarqueeCategories
 } from "@/components/features/home";
@@ -46,10 +48,16 @@ export default function HomePage() {
       {/* 7. Browse by City Section */}
       <BrowseCity />
 
-      {/* 8. Accelerate Business Growth Banner */}
+      {/* 8. Subscription Plans / Advertising Packages */}
+      <AdvertisePackages />
+
+      {/* 9. Latest 3 Blogs Section */}
+      <LatestBlogs />
+
+      {/* 10. Accelerate Business Growth Banner */}
       <GrowthCta />
 
-      {/* 9. Popular Categories & Cities Marquee */}
+      {/* 11. Popular Categories & Cities Marquee */}
       <MarqueeCategories />
     </div>
   );
