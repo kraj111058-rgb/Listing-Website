@@ -7,6 +7,7 @@ import type {
   MyGivenReviewsQueryParams,
   MyGivenReviewStats,
   ReceivedReviewsQueryParams,
+  ReceivedReviewStats,
   ReviewerProfile,
   UpdateListingReviewPayload,
 } from "./review.types";
@@ -106,6 +107,46 @@ export const reviewService = {
       page,
       pageLimit,
       totalPages,
+    };
+  },
+
+  // Owner Dashboard: Fetch overall stats across all received reviews
+  getReceivedReviewStats: async (
+    ownerId: string,
+    listingId?: string
+  ): Promise<ReceivedReviewStats> => {
+    let query = supabase
+      .from(SUPABASE_CONSTANTS.DB_TABLES.LISTING_REVIEWS)
+      .select("rating, listing:listing_id!inner (user_id)")
+      .eq("listing.user_id", ownerId);
+
+    if (listingId && listingId !== "all") {
+      query = query.eq("listing_id", listingId);
+    }
+
+    const { data, error } = await query;
+
+    if (error) throw new Error(error.message);
+
+    const rows = (data as Pick<ListingReviewData, "rating">[] | null) ?? [];
+    const totalReviews = rows.length;
+    const avgRating =
+      totalReviews > 0
+        ? Number(
+            (
+              rows.reduce((acc, row) => acc + Number(row.rating), 0) /
+              totalReviews
+            ).toFixed(1)
+          )
+        : 0;
+    const fiveStarCount = rows.filter(
+      (row) => Number(row.rating) === 5
+    ).length;
+
+    return {
+      totalReviews,
+      avgRating,
+      fiveStarCount,
     };
   },
 

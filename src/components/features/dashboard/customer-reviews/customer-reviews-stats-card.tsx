@@ -9,10 +9,12 @@ interface ReviewsStatsCardsProps {
 }
 
 export function CustomerReviewsStatsCard({
-  avgRating = 4.85,
-  totalReviews = 4,
-  fiveStarCount = 3,
+  avgRating = 0,
+  totalReviews = 0,
+  fiveStarCount = 0,
 }: ReviewsStatsCardsProps) {
+  const roundedRating = Math.round(avgRating);
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div className="p-4.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs">
@@ -23,7 +25,14 @@ export function CustomerReviewsStatsCard({
           <span className="text-2xl font-black text-slate-900">{avgRating}</span>
           <div className="flex items-center text-amber-400">
             {[...Array(5)].map((_, i) => (
-              <Star key={i} className="w-3.5 h-3.5 fill-amber-400" />
+              <Star
+                key={i}
+                className={`w-3.5 h-3.5 ${
+                  i < roundedRating
+                    ? "fill-amber-400 text-amber-400"
+                    : "text-slate-200"
+                }`}
+              />
             ))}
           </div>
         </div>

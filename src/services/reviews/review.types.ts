@@ -51,4 +51,10 @@ export interface MyGivenReviewStats {
   fiveStarCount: number;
 }
 
+export interface ReceivedReviewStats {
+  totalReviews: number;
+  avgRating: number;
+  fiveStarCount: number;
+}
+
 export type ListingReviewsResponse = PaginatedResponse<ListingReviewWithRelations>;

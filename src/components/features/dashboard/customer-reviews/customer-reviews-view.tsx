@@ -1,7 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useCurrentUser, useMyListings, useReceivedReviews } from "@/services";
+import {
+  useCurrentUser,
+  useMyListings,
+  useReceivedReviews,
+  useReceivedReviewStats,
+} from "@/services";
 import { CustomerReviewsList } from "./customer-reviews-list";
 import { CustomerReviewsStatsCard } from "./customer-reviews-stats-card";
 
@@ -20,9 +25,12 @@ export function CustomerReviewsView() {
     pageLimit,
     listingId: selectedListingId,
   });
+  const { data: stats } = useReceivedReviewStats(
+    currentUser?.id,
+    selectedListingId
+  );
 
   const receivedReviews = reviewsRes?.data ?? [];
-  const total = reviewsRes?.total ?? 0;
   const totalPages = reviewsRes?.totalPages ?? 0;
 
   const listingOptions = useMemo(() => {
@@ -35,17 +43,6 @@ export function CustomerReviewsView() {
       })),
     ];
   }, [myListingsRes?.data]);
-
-  const avgRating = useMemo(() => {
-    if (receivedReviews.length === 0) return 0;
-    const sum = receivedReviews.reduce((acc, r) => acc + Number(r.rating), 0);
-    return Number((sum / receivedReviews.length).toFixed(1));
-  }, [receivedReviews]);
-
-  const fiveStarCount = useMemo(
-    () => receivedReviews.filter((r) => Number(r.rating) === 5).length,
-    [receivedReviews]
-  );
 
   const handleListingFilterChange = (nextListingId: string) => {
     setSelectedListingId(nextListingId);
@@ -66,9 +63,9 @@ export function CustomerReviewsView() {
 
       {/* Stats Cards */}
       <CustomerReviewsStatsCard
-        avgRating={avgRating}
-        totalReviews={total}
-        fiveStarCount={fiveStarCount}
+        avgRating={stats?.avgRating ?? 0}
+        totalReviews={stats?.totalReviews ?? 0}
+        fiveStarCount={stats?.fiveStarCount ?? 0}
       />
 
       {/* Received Reviews List */}
