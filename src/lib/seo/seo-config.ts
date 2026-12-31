@@ -14,7 +14,7 @@ export const SEO_CONFIG = {
     "https://www.facebook.com/people/One-Listy/61597522181302/",
     "https://www.instagram.com/one.listy",
     "https://x.com/One_Listy",
-    "https://linkedin.com/company/onelisty",
+    "https://www.linkedin.com/company/one-listy/",
   ],
   defaultTitle: "Free Business Listing Site in India | OneListy",
   defaultDescription:

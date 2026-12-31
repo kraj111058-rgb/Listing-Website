@@ -136,7 +136,7 @@ export default function Footer() {
 
               {/* LinkedIn */}
               <Link
-                href="https://linkedin.com/company/onelisty"
+                href="https://www.linkedin.com/company/one-listy/"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="LinkedIn"
