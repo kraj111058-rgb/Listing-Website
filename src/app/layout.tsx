@@ -8,6 +8,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Sora } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -50,10 +51,24 @@ export default function RootLayout({
 }>) {
   
   return (
-    <html 
-      lang="en" 
+    <html
+      lang="en"
       className={cn("antialiased", plusJakartaSans.variable, sora.variable, "font-sans")}
     >
+      <head>
+        <Script
+          id="gtm-script"
+          strategy="beforeInteractive"
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-TW6TCCF2"
+        />
+        <Script id="gtm-init" strategy="beforeInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+          `}
+        </Script>
+      </head>
       <body className="min-h-screen bg-white text-slate-900">
         <JsonLd data={organizationSchema} />
         <Providers>
