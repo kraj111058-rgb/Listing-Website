@@ -36,6 +36,9 @@ export const metadata: Metadata = {
       },
     ],
   },
+  verification: {
+    google: "BKLAKUI-WpXZWBtXwyqEaXpHA7DRqiybB_gzD7ADmJ8",
+  },
 };
 
 const organizationSchema = buildOrganizationSchema();
